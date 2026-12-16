@@ -278,7 +278,7 @@
       { id: "tasks", label: "Tasks & Proofs", short: "Tasks", icon: "fa-list-check", sub: "Manage offers & custom proof fields" },
       { id: "approvals", label: "Paid & Payouts", short: "Paid", icon: "fa-wallet", sub: "Proof approvals & withdrawal controls" },
       { id: "branding", label: "Brand & Layout", short: "Brand", icon: "fa-palette", sub: "Logos, banners, sections & legal" },
-      { id: "users", label: "Users", short: "Users", icon: "fa-users", sub: "Block, unblock & wallet controls" },
+      { id: "users", label: "Users", short: "Users", icon: "fa-users", sub: "Block, unblock & balance controls" },
       { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & JSON backup" }
     ];
 
@@ -365,7 +365,9 @@
           paidButtonLabel: "Paid",
           exploreTabLabel: "Explore",
           profileTabLabel: "Profile",
-          startedReturnBanner: "Welcome Back • Task Started — Upload Proof"
+          startedReturnBanner: "Welcome Back • Task Started — Upload Proof",
+          welcomeTagline: "Curated offers & instant rewards",
+          welcomeSpinnerColor: "#6ee7b7"
         },
         sections: [
           { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Zero Balance", "Demat"] },
@@ -480,8 +482,59 @@
       tasks: [],
       proofSubmissions: [],
       withdrawalRequests: [],
-      users: []
+      referrals: [],
+      users: [],
+      loginHistory: []
     };
+
+    const ADMIN_DEVICE_KEY = "dealscreen_admin_device_fp_v1";
+    function getAdminDeviceId() {
+      try {
+        let fp = localStorage.getItem(ADMIN_DEVICE_KEY);
+        if (!fp) {
+          const raw = [navigator.userAgent || "", navigator.platform || "", screen ? `${screen.width}x${screen.height}` : ""].join("|");
+          let h = 2166136261;
+          for (let i = 0; i < raw.length; i++) {
+            h ^= raw.charCodeAt(i);
+            h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+          }
+          fp = "ADM-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+          localStorage.setItem(ADMIN_DEVICE_KEY, fp);
+        }
+        return fp;
+      } catch (e) {
+        return "ADM-DEVICE01";
+      }
+    }
+
+    async function recordAdminLoginEntry(user) {
+      try {
+        const deviceId = getAdminDeviceId();
+        const cfgRef = doc(firestore, "config", "app");
+        const snap = await getDoc(cfgRef);
+        const existingData = snap.exists() ? (snap.data() || {}) : {};
+        const prevHistory = Array.isArray(existingData.loginHistory) ? existingData.loginHistory : [];
+        const trustedDevice = existingData.trustedAdminDeviceId || deviceId;
+        const isOtherDevice = trustedDevice !== deviceId;
+        const entry = {
+          id: "lh_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          email: user.email || user.uid,
+          deviceId: deviceId,
+          userAgent: (navigator.userAgent || "").slice(0, 90),
+          otherDevice: isOtherDevice,
+          loggedAt: new Date().toLocaleString(),
+          loggedAtMs: Date.now()
+        };
+        const nextHistory = [entry, ...prevHistory].slice(0, 30);
+        const updatePayload = { loginHistory: nextHistory };
+        if (!existingData.trustedAdminDeviceId) {
+          updatePayload.trustedAdminDeviceId = deviceId;
+        }
+        await setDoc(cfgRef, updatePayload, { merge: true });
+      } catch (err) {
+        console.warn("Login history record skipped:", err);
+      }
+    }
 
     async function saveConfigToFirestore() {
       try {
@@ -655,6 +708,7 @@
 
         ui.unlocked = true;
         ui.adminUser = user;
+        await recordAdminLoginEntry(user);
         const emailEl = $("sidebar-admin-email");
         if (emailEl) emailEl.textContent = user.email || user.uid;
 
@@ -698,6 +752,7 @@
           privacy: (data.legal && Array.isArray(data.legal.privacy)) ? data.legal.privacy : d.legal.privacy
         };
         db.settings = { ...d.settings, ...(data.settings || {}) };
+        db.loginHistory = Array.isArray(data.loginHistory) ? data.loginHistory : [];
 
         renderNav();
         renderCurrentTab();
@@ -782,6 +837,7 @@
           list.push({
             id: docSnap.id,
             uid: w.uid || "",
+            type: w.type || "task",
             userId: w.userId || w.uid || "",
             userName: w.userName || "Telegram User",
             submissionId: w.submissionId || "",
@@ -804,7 +860,28 @@
         console.error("withdrawals listener error:", err);
       }));
 
-      // 5. users
+      // 5. referrals
+      unsubscribers.push(onSnapshot(collection(firestore, "referrals"), (snap) => {
+        const list = [];
+        snap.forEach((docSnap) => {
+          const r = docSnap.data() || {};
+          list.push({
+            id: docSnap.id,
+            referredUid: r.referredUid || docSnap.id,
+            referrerUid: r.referrerUid || "",
+            referredName: r.referredName || "Telegram User",
+            status: r.status || "pending",
+            rewardAmount: Number(r.rewardAmount) || 50,
+            createdAtMs: Number(r.createdAtMs) || 0
+          });
+        });
+        db.referrals = list;
+        if (ui.tab === "users") renderCurrentTab();
+      }, (err) => {
+        console.error("referrals listener error:", err);
+      }));
+
+      // 6. users
       unsubscribers.push(onSnapshot(collection(firestore, "users"), (snap) => {
         const list = [];
         snap.forEach((docSnap) => {
@@ -819,6 +896,7 @@
             deviceId: u.deviceId || "N/A",
             warnings: Number(u.warnings) || 0,
             wallet: Number(u.wallet) || 0,
+            referralBalance: Number(u.referralBalance) || 0,
             tasksDone: Number(u.tasksDone) || 0,
             topInterests: Array.isArray(u.topInterests) ? u.topInterests : [],
             blocked: !!(u.blocked || u.paidBlocked),
@@ -1728,9 +1806,14 @@
               <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <div class="text-xs sm:text-sm font-black text-white">${esc(w.userName)} <span class="text-slate-400 font-semibold">(${esc(w.userId)})</span></div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-xs sm:text-sm font-black text-white">${esc(w.userName)} <span class="text-slate-400 font-semibold">(${esc(w.userId)})</span></span>
+                      ${w.type === "referral"
+                        ? `<span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-black">Referral</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold">Task</span>`}
+                    </div>
                     <div class="text-xs text-violet-300 font-bold mt-0.5">${esc(w.method)} • ${esc(w.destination)}</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">${esc(w.requestedAt)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${w.offerTitle ? esc(w.offerTitle) + " • " : ""}${esc(w.requestedAt)}</div>
                   </div>
                   <div class="text-right">
                     <div class="text-sm font-black text-emerald-400">₹${w.amount}</div>
@@ -1782,6 +1865,35 @@
               tasksDone: increment(1),
               activity: arrayUnion(`Approved ${p.taskTitle} (+₹${p.rewardAmount})`)
             });
+          }
+
+          // Credit ₹50 referral commission once when a referred user's first Paid task is approved
+          try {
+            const refDocRef = doc(firestore, "referrals", p.uid);
+            const refSnap = await getDoc(refDocRef);
+            if (refSnap.exists()) {
+              const refData = refSnap.data() || {};
+              if (refData.status === "pending" && refData.referrerUid && refData.referrerUid !== p.uid) {
+                const commission = Number(refData.rewardAmount) || 50;
+                await updateDoc(refDocRef, {
+                  status: "completed",
+                  approvedTaskId: p.taskId || "",
+                  completedAtMs: Date.now()
+                });
+                const referrerRef = doc(firestore, "users", refData.referrerUid);
+                const referrerSnap = await getDoc(referrerRef);
+                if (referrerSnap.exists()) {
+                  await updateDoc(referrerRef, {
+                    referralBalance: increment(commission),
+                    activity: arrayUnion(`Referral commission +₹${commission} (${p.userName || p.uid})`)
+                  });
+                }
+                showToast(`Proof approved & +₹${commission} referral credited`);
+                return;
+              }
+            }
+          } catch (refErr) {
+            console.warn("Referral commission credit skipped:", refErr);
           }
         }
         showToast(`Proof marked as ${status}`);
@@ -1869,7 +1981,17 @@
           status: "paid",
           utr: utr
         });
-        if (w.submissionId) {
+        if (w.type === "referral" && w.uid) {
+          const userRef = doc(firestore, "users", w.uid);
+          const uSnap = await getDoc(userRef);
+          if (uSnap.exists()) {
+            const curRefBal = Number(uSnap.data().referralBalance) || 0;
+            await updateDoc(userRef, {
+              referralBalance: Math.max(0, curRefBal - (Number(w.amount) || 0)),
+              activity: arrayUnion(`Referral withdrawal ₹${w.amount} paid (UTR: ${utr})`)
+            });
+          }
+        } else if (w.submissionId) {
           await updateDoc(doc(firestore, "submissions", w.submissionId), {
             status: "completed"
           });
@@ -1887,9 +2009,9 @@
       try {
         await updateDoc(doc(firestore, "withdrawals", id), {
           status: "rejected",
-          rejectReason: "Rejected & refunded to wallet"
+          rejectReason: "Rejected & refunded"
         });
-        if (w.uid) {
+        if (w.uid && w.type !== "referral") {
           const userRef = doc(firestore, "users", w.uid);
           const snap = await getDoc(userRef);
           if (snap.exists()) {
@@ -1899,7 +2021,7 @@
             });
           }
         }
-        showToast("Payout rejected & refunded");
+        showToast("Payout rejected");
       } catch (err) {
         showToast("Reject failed: " + err.message, "error");
       }
@@ -1963,6 +2085,17 @@
               <div class="sm:col-span-2">
                 <label class="text-[11px] font-bold text-slate-400">Started Task Return Banner Text</label>
                 <input id="br-return" value="${esc(b.startedReturnBanner)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-400">Welcome Screen Tagline</label>
+                <input id="br-welcome-tagline" value="${esc(b.welcomeTagline || "Curated offers & instant rewards")}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-400">Welcome Spinner Color</label>
+                <div class="mt-1 flex items-center gap-2">
+                  <input id="br-spinner-color" type="color" value="${esc(b.welcomeSpinnerColor || "#6ee7b7")}" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer" />
+                  <span class="text-xs text-slate-400 font-mono">${esc(b.welcomeSpinnerColor || "#6ee7b7")}</span>
+                </div>
               </div>
             </div>
             <button onclick="saveBranding()" class="px-5 py-2.5 rounded-xl violet-grad text-white text-xs font-extrabold">Save Branding & Headings</button>
@@ -2104,7 +2237,9 @@
         paidButtonLabel: ($("br-paid").value || "").trim() || "Paid",
         exploreTabLabel: ($("br-explore").value || "").trim() || "Explore",
         profileTabLabel: ($("br-profile").value || "").trim() || "Profile",
-        startedReturnBanner: ($("br-return").value || "").trim()
+        startedReturnBanner: ($("br-return").value || "").trim(),
+        welcomeTagline: ($("br-welcome-tagline").value || "").trim() || "Curated offers & instant rewards",
+        welcomeSpinnerColor: ($("br-spinner-color") && $("br-spinner-color").value) || "#6ee7b7"
       };
       await saveConfigToFirestore();
       showToast("Branding & headings saved");
@@ -2293,6 +2428,7 @@
                 </div>
                 <div class="flex flex-wrap gap-1.5 mt-2">
                   <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-black">Wallet: ₹${u.wallet}</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-400 text-[10px] font-black">Referral: ₹${u.referralBalance || 0}</span>
                   <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-bold">Tasks: ${u.tasksDone}</span>
                   ${(u.topInterests || []).map((i) => `<span class="px-2 py-0.5 rounded-lg bg-violet-500/10 text-violet-300 text-[10px] font-semibold">${esc(i)}</span>`).join("")}
                 </div>
@@ -2313,7 +2449,7 @@
             ${expanded ? `
               <div class="pt-3 border-t border-slate-800 space-y-3 animate-fade">
                 <div class="flex flex-wrap gap-2">
-                  <button onclick="openWalletAdjustModal('${esc(u.docId)}')" class="px-3.5 py-2 rounded-xl violet-grad text-white text-xs font-extrabold">Credit / Debit Wallet</button>
+                  <button onclick="openWalletAdjustModal('${esc(u.docId)}')" class="px-3.5 py-2 rounded-xl violet-grad text-white text-xs font-extrabold">Credit / Debit Balance</button>
                   <button onclick="resetUserDevice('${esc(u.docId)}')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Reset Device Lock</button>
                 </div>
                 <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
@@ -2393,8 +2529,12 @@
     };
 
     window.openWalletAdjustModal = function (docId) {
-      openModal("Manual Wallet Adjustment", `
+      openModal("Manual Balance Adjustment", `
         <div class="space-y-3">
+          <select id="wa-target" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            <option value="wallet">Task Wallet (₹)</option>
+            <option value="referralBalance">Referral Balance (₹)</option>
+          </select>
           <select id="wa-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
             <option value="credit">Credit (+ Add ₹)</option>
             <option value="debit">Debit (- Deduct ₹)</option>
@@ -2410,21 +2550,24 @@
 
     window.confirmWalletAdjust = async function (docId) {
       const u = db.users.find((x) => x.docId === docId);
+      const target = ($("wa-target") ? $("wa-target").value : "wallet");
       const amt = Number($("wa-amt").value) || 0;
       const type = $("wa-type").value;
       const note = ($("wa-note").value || "").trim() || "Admin adjustment";
       if (!u || amt <= 0) return;
 
-      const nextWallet = type === "credit" ? (u.wallet + amt) : Math.max(0, u.wallet - amt);
+      const currentVal = target === "referralBalance" ? (u.referralBalance || 0) : (u.wallet || 0);
+      const nextVal = type === "credit" ? (currentVal + amt) : Math.max(0, currentVal - amt);
+      const label = target === "referralBalance" ? "Referral" : "Wallet";
       try {
         await updateDoc(doc(firestore, "users", docId), {
-          wallet: nextWallet,
-          activity: arrayUnion(`${type === "credit" ? "+" : "-"}₹${amt} (${note})`)
+          [target]: nextVal,
+          activity: arrayUnion(`${label} ${type === "credit" ? "+" : "-"}₹${amt} (${note})`)
         });
         closeModal();
-        showToast("Wallet updated");
+        showToast(`${label} balance updated`);
       } catch (err) {
-        showToast("Wallet update failed: " + err.message, "error");
+        showToast("Balance update failed: " + err.message, "error");
       }
     };
 
@@ -2510,16 +2653,34 @@
             </div>
           </div>
 
-          <!-- Save & JSON Backup -->
-          <div class="lg:col-span-2 bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-4">
-            <h3 class="text-sm font-black text-white flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i> Cloud Sync & JSON Backup</h3>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button onclick="saveAllSettings()" class="px-5 py-2.5 rounded-xl violet-grad text-white text-xs font-extrabold">Save All Settings</button>
-              <button onclick="exportConfigJson()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"><i class="fa-solid fa-download mr-1.5"></i>Export JSON</button>
-              <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
-                <i class="fa-solid fa-upload mr-1.5"></i>Import JSON to Firestore
-                <input type="file" accept="application/json" class="hidden" onchange="importConfigJson(this)" />
-              </label>
+          <!-- Admin Login History (Red Mark on Other Device Logins) -->
+          <div class="lg:col-span-2 bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-black text-white flex items-center gap-2">
+                  <i class="fa-solid fa-clock-rotate-left text-violet-400"></i> Admin Login History
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Any login from another device is highlighted with a red mark</p>
+              </div>
+              <span class="text-[11px] font-bold text-slate-400">${(db.loginHistory || []).length} entries</span>
+            </div>
+            <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+              ${!(db.loginHistory || []).length
+                ? `<div class="text-xs text-slate-500 py-3 text-center">No login entries recorded yet.</div>`
+                : (db.loginHistory || []).map((entry) => `
+                  <div class="p-3 rounded-2xl border flex items-center justify-between gap-3 ${entry.otherDevice ? "bg-rose-950/35 border-rose-500/60" : "bg-slate-900/70 border-slate-800"}">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-black ${entry.otherDevice ? "text-rose-300" : "text-white"}">${esc(entry.email || "Admin")}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-[10px] font-mono text-slate-300">${esc(entry.deviceId || "N/A")}</span>
+                        ${entry.otherDevice
+                          ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black"><i class="fa-solid fa-triangle-exclamation mr-1"></i>OTHER DEVICE</span>`
+                          : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-extrabold">Primary Device</span>`}
+                      </div>
+                      <div class="text-[11px] text-slate-400 mt-1 truncate">${esc(entry.loggedAt || "")} • ${esc(entry.userAgent || "")}</div>
+                    </div>
+                  </div>
+                `).join("")}
             </div>
           </div>
         </div>
