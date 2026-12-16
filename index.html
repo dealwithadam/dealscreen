@@ -192,9 +192,6 @@
             <i class="fa-solid fa-sun text-amber-400 text-xs"></i>
             <span class="hidden sm:inline">White</span>
           </button>
-          <button onclick="exportConfigJson()" title="Export JSON Backup" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center transition">
-            <i class="fa-solid fa-download text-xs"></i>
-          </button>
           <button onclick="logoutAdmin()" title="Sign Out" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-rose-500/20 hover:text-rose-400 hover:border-rose-500/30 text-slate-300 border border-slate-700/80 flex items-center justify-center transition">
             <i class="fa-solid fa-right-from-bracket text-xs"></i>
           </button>
@@ -206,7 +203,7 @@
     </div>
 
     <!-- Mobile Bottom Navigation -->
-    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-2 py-1.5 grid grid-cols-6 gap-1"></nav>
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-2 py-1.5 grid grid-cols-7 gap-1"></nav>
   </div>
 
   <!-- ==================== MODAL CONTAINER ==================== -->
@@ -277,9 +274,10 @@
       { id: "dashboard", label: "Dashboard", short: "Home", icon: "fa-chart-pie", sub: "Overview & quick controls" },
       { id: "tasks", label: "Tasks & Proofs", short: "Tasks", icon: "fa-list-check", sub: "Manage offers & custom proof fields" },
       { id: "approvals", label: "Paid & Payouts", short: "Paid", icon: "fa-wallet", sub: "Proof approvals & withdrawal controls" },
+      { id: "referrals", label: "Referrals", short: "Refer", icon: "fa-user-plus", sub: "Referral commissions & payout requests" },
       { id: "branding", label: "Brand & Layout", short: "Brand", icon: "fa-palette", sub: "Logos, banners, sections & legal" },
       { id: "users", label: "Users", short: "Users", icon: "fa-users", sub: "Block, unblock & balance controls" },
-      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & JSON backup" }
+      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & security" }
     ];
 
     const GRADIENT_PRESETS = [
@@ -488,6 +486,12 @@
     };
 
     const ADMIN_DEVICE_KEY = "dealscreen_admin_device_fp_v1";
+    const ADMIN_LOCKOUT_KEY = "dealscreen_admin_lockout_v1";
+    const MAX_LOGIN_ATTEMPTS = 3;
+    const LOCKOUT_DURATION_MS = 24 * 60 * 60 * 1000;
+    let lockoutCountdownTimer = null;
+    let skipAutoAuthCheck = false;
+
     function getAdminDeviceId() {
       try {
         let fp = localStorage.getItem(ADMIN_DEVICE_KEY);
@@ -507,7 +511,109 @@
       }
     }
 
-    async function recordAdminLoginEntry(user) {
+    function getLockoutState() {
+      try {
+        const raw = localStorage.getItem(ADMIN_LOCKOUT_KEY);
+        if (!raw) return { attempts: 0, lockedUntil: 0 };
+        const parsed = JSON.parse(raw);
+        const now = Date.now();
+        if (parsed.lockedUntil && now >= parsed.lockedUntil) {
+          localStorage.removeItem(ADMIN_LOCKOUT_KEY);
+          return { attempts: 0, lockedUntil: 0 };
+        }
+        return {
+          attempts: Number(parsed.attempts) || 0,
+          lockedUntil: Number(parsed.lockedUntil) || 0
+        };
+      } catch (e) {
+        return { attempts: 0, lockedUntil: 0 };
+      }
+    }
+
+    function saveLockoutState(st) {
+      try {
+        localStorage.setItem(ADMIN_LOCKOUT_KEY, JSON.stringify(st));
+      } catch (e) {}
+    }
+
+    function clearLockoutState() {
+      try {
+        localStorage.removeItem(ADMIN_LOCKOUT_KEY);
+      } catch (e) {}
+      if (lockoutCountdownTimer) {
+        clearInterval(lockoutCountdownTimer);
+        lockoutCountdownTimer = null;
+      }
+    }
+
+    function formatRemainingLockout(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${String(hrs).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+    }
+
+    function enforceDeviceLockoutUi() {
+      const st = getLockoutState();
+      const now = Date.now();
+      const isLocked = st.lockedUntil > now;
+      const emailInp = $("login-email");
+      const passInp = $("login-password");
+      const btn = $("login-submit-btn");
+      const err = $("login-error");
+
+      if (isLocked) {
+        if (emailInp) emailInp.disabled = true;
+        if (passInp) passInp.disabled = true;
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fa-solid fa-lock"></i><span>Device Locked (24h)</span>`;
+        }
+        if (err) {
+          err.innerHTML = `<i class="fa-solid fa-ban mr-1"></i>Maximum 3 login trials exceeded. This device is locked for <strong>${formatRemainingLockout(st.lockedUntil - now)}</strong>.`;
+          err.classList.remove("hidden");
+        }
+        if (!lockoutCountdownTimer) {
+          lockoutCountdownTimer = setInterval(() => {
+            const cur = getLockoutState();
+            if (!cur.lockedUntil || Date.now() >= cur.lockedUntil) {
+              clearLockoutState();
+              if (emailInp) emailInp.disabled = false;
+              if (passInp) passInp.disabled = false;
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>Sign In to Admin Panel</span>';
+              }
+              if (err) err.classList.add("hidden");
+            } else if (err) {
+              err.innerHTML = `<i class="fa-solid fa-ban mr-1"></i>Maximum 3 login trials exceeded. This device is locked for <strong>${formatRemainingLockout(cur.lockedUntil - Date.now())}</strong>.`;
+            }
+          }, 1000);
+        }
+        return true;
+      }
+
+      if (emailInp) emailInp.disabled = false;
+      if (passInp) passInp.disabled = false;
+      return false;
+    }
+
+    function recordFailedLoginAttempt(baseReason) {
+      const cur = getLockoutState();
+      const nextAttempts = (cur.attempts || 0) + 1;
+      if (nextAttempts >= MAX_LOGIN_ATTEMPTS) {
+        const lockedUntil = Date.now() + LOCKOUT_DURATION_MS;
+        saveLockoutState({ attempts: nextAttempts, lockedUntil });
+        enforceDeviceLockoutUi();
+        return;
+      }
+      saveLockoutState({ attempts: nextAttempts, lockedUntil: 0 });
+      const left = MAX_LOGIN_ATTEMPTS - nextAttempts;
+      showLoginForm(`${baseReason} (${left} ${left === 1 ? "trial" : "trials"} remaining before 24-hour device lock)`);
+    }
+
+    async function recordAdminLoginEntry(user, isReauth) {
       try {
         const deviceId = getAdminDeviceId();
         const cfgRef = doc(firestore, "config", "app");
@@ -531,8 +637,10 @@
           updatePayload.trustedAdminDeviceId = deviceId;
         }
         await setDoc(cfgRef, updatePayload, { merge: true });
+        return { isOtherDevice, isReauth: !!isReauth };
       } catch (err) {
         console.warn("Login history record skipped:", err);
+        return { isOtherDevice: false, isReauth: !!isReauth };
       }
     }
 
@@ -554,6 +662,8 @@
       taskFilter: "all",
       approvalsSubTab: "proofs",
       proofFilter: "pending",
+      referralFilter: "all",
+      referralSearch: "",
       brandingSubTab: "brand",
       legalType: "terms",
       userSearch: "",
@@ -561,6 +671,7 @@
       expandedUserId: null,
       draftTaskFields: [],
       draftTaskTags: [],
+      draftTaskSteps: [""],
       draftTaskLogo: "",
       draftTaskBanner: "",
       draftBannerImg: ""
@@ -620,6 +731,7 @@
       const btn = $("login-submit-btn");
       if (checking) checking.classList.add("hidden");
       if (form) form.classList.remove("hidden");
+      if (enforceDeviceLockoutUi()) return;
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = '<span>Sign In to Admin Panel</span>';
@@ -635,11 +747,14 @@
     }
 
     window.clearLoginError = function () {
+      if (enforceDeviceLockoutUi()) return;
       const err = $("login-error");
       if (err) err.classList.add("hidden");
     };
 
     window.loginAdmin = async function () {
+      if (enforceDeviceLockoutUi()) return;
+
       const email = ($("login-email") ? $("login-email").value : "").trim();
       const password = ($("login-password") ? $("login-password").value : "").trim();
       const btn = $("login-submit-btn");
@@ -656,19 +771,24 @@
       }
 
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        skipAutoAuthCheck = true;
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        clearLockoutState();
+        await completeAdminSession(cred.user, true);
       } catch (err) {
+        skipAutoAuthCheck = false;
         let friendly = "Invalid email or password.";
         if (err && err.code === "auth/too-many-requests") {
-          friendly = "Too many failed attempts. Please wait a moment and try again.";
+          friendly = "Too many failed attempts.";
         } else if (err && err.code === "auth/network-request-failed") {
-          friendly = "Network error. Check your internet connection.";
+          showLoginForm("Network error. Check your internet connection.");
+          return;
         }
-        showLoginForm(friendly);
+        recordFailedLoginAttempt(friendly);
       }
     };
 
-    window.logoutAdmin = async function () {
+    window.logoutAdmin = async function (customNotice) {
       clearFirestoreListeners();
       try {
         await signOut(auth);
@@ -677,7 +797,7 @@
       ui.adminUser = null;
       $("admin-shell").classList.add("hidden");
       $("lock-screen").classList.remove("hidden");
-      showLoginForm("");
+      showLoginForm(customNotice || "");
     };
 
     function clearFirestoreListeners() {
@@ -685,18 +805,7 @@
       unsubscribers = [];
     }
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        clearFirestoreListeners();
-        ui.unlocked = false;
-        ui.adminUser = null;
-        $("admin-shell").classList.add("hidden");
-        $("lock-screen").classList.remove("hidden");
-        showLoginForm("");
-        return;
-      }
-
-      // Verify Admin Firestore authorization
+    async function completeAdminSession(user, isExplicitLogin) {
       try {
         const cfgRef = doc(firestore, "config", "app");
         const snap = await getDoc(cfgRef);
@@ -704,11 +813,31 @@
         if (!snap.exists()) {
           const initialPayload = buildSyncedConfigPayload(getDefaultConfig());
           await setDoc(cfgRef, initialPayload);
+        } else {
+          const existing = snap.data() || {};
+          const curDeviceId = getAdminDeviceId();
+          const trustedDevice = existing.trustedAdminDeviceId || "";
+          if (trustedDevice && trustedDevice !== curDeviceId && !isExplicitLogin) {
+            await recordAdminLoginEntry(user, false);
+            await signOut(auth);
+            $("admin-shell").classList.add("hidden");
+            $("lock-screen").classList.remove("hidden");
+            showLoginForm("Other device detected. Please re-enter your Admin email and password to continue.");
+            return;
+          }
+        }
+
+        const loginResult = await recordAdminLoginEntry(user, isExplicitLogin);
+        if (loginResult && loginResult.isOtherDevice && !isExplicitLogin) {
+          await signOut(auth);
+          $("admin-shell").classList.add("hidden");
+          $("lock-screen").classList.remove("hidden");
+          showLoginForm("Other device flagged. Please enter your Admin email and password again.");
+          return;
         }
 
         ui.unlocked = true;
         ui.adminUser = user;
-        await recordAdminLoginEntry(user);
         const emailEl = $("sidebar-admin-email");
         if (emailEl) emailEl.textContent = user.email || user.uid;
 
@@ -724,7 +853,29 @@
         $("admin-shell").classList.add("hidden");
         $("lock-screen").classList.remove("hidden");
         showLoginForm("Access denied: This account is not authorized as Admin in Firestore Rules");
+      } finally {
+        skipAutoAuthCheck = false;
       }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (skipAutoAuthCheck) return;
+      if (!user) {
+        clearFirestoreListeners();
+        ui.unlocked = false;
+        ui.adminUser = null;
+        $("admin-shell").classList.add("hidden");
+        $("lock-screen").classList.remove("hidden");
+        showLoginForm("");
+        return;
+      }
+
+      if (enforceDeviceLockoutUi()) {
+        await signOut(auth);
+        return;
+      }
+
+      await completeAdminSession(user, false);
     });
 
     // ==================== REAL-TIME FIRESTORE LISTENERS ====================
@@ -754,6 +905,14 @@
         db.settings = { ...d.settings, ...(data.settings || {}) };
         db.loginHistory = Array.isArray(data.loginHistory) ? data.loginHistory : [];
 
+        // If another device just logged in and flagged a different device ID, require re-login
+        const latestLogin = db.loginHistory[0];
+        const curDeviceId = getAdminDeviceId();
+        if (latestLogin && latestLogin.deviceId && latestLogin.deviceId !== curDeviceId && ui.unlocked) {
+          logoutAdmin("Other device login detected. Please enter your Admin email and password again.");
+          return;
+        }
+
         renderNav();
         renderCurrentTab();
       }, (err) => {
@@ -782,9 +941,11 @@
             redirectUrl: t.redirectUrl || t.offerUrl || "",
             videoUrl: t.videoUrl || "",
             instructions: t.instructions || "",
+            steps: Array.isArray(t.steps) ? t.steps : [],
             maxAttempts: Number(t.maxAttempts) || 3,
             active: t.active !== false,
             pinned: !!t.pinned,
+            trending: !!t.trending,
             customFields: Array.isArray(t.customFields) ? t.customFields : [],
             viewsCount: Number(t.viewsCount) || 0,
             likesCount: Number(t.likesCount) || 0,
@@ -855,7 +1016,7 @@
         list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
         db.withdrawalRequests = list;
         renderNav();
-        if (ui.tab === "dashboard" || ui.tab === "approvals") renderCurrentTab();
+        if (ui.tab === "dashboard" || ui.tab === "approvals" || ui.tab === "referrals") renderCurrentTab();
       }, (err) => {
         console.error("withdrawals listener error:", err);
       }));
@@ -875,8 +1036,10 @@
             createdAtMs: Number(r.createdAtMs) || 0
           });
         });
+        list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
         db.referrals = list;
-        if (ui.tab === "users") renderCurrentTab();
+        renderNav();
+        if (ui.tab === "dashboard" || ui.tab === "users" || ui.tab === "referrals" || ui.tab === "approvals") renderCurrentTab();
       }, (err) => {
         console.error("referrals listener error:", err);
       }));
@@ -906,7 +1069,7 @@
         });
         db.users = list;
         renderNav();
-        if (ui.tab === "dashboard" || ui.tab === "users") renderCurrentTab();
+        if (ui.tab === "dashboard" || ui.tab === "users" || ui.tab === "referrals" || ui.tab === "approvals") renderCurrentTab();
       }, (err) => {
         console.error("users listener error:", err);
       }));
@@ -919,6 +1082,7 @@
       const pendingProofs = db.proofSubmissions.filter((p) => p.status === "pending").length;
       const pendingWd = db.withdrawalRequests.filter((w) => w.status === "pending").length;
       const paidBadge = pendingProofs + pendingWd;
+      const pendingRefs = db.referrals.filter((r) => r.status === "pending").length;
 
       if (side) {
         side.innerHTML = NAV_ITEMS.map((n) => `
@@ -928,6 +1092,7 @@
               <span>${n.label}</span>
             </span>
             ${n.id === "approvals" && paidBadge > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">${paidBadge}</span>` : ""}
+            ${n.id === "referrals" && pendingRefs > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">${pendingRefs}</span>` : ""}
           </button>
         `).join("");
       }
@@ -938,6 +1103,7 @@
             <i class="fa-solid ${n.icon} text-sm"></i>
             <span class="text-[10px] font-bold leading-none">${n.short}</span>
             ${n.id === "approvals" && paidBadge > 0 ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500"></span>` : ""}
+            ${n.id === "referrals" && pendingRefs > 0 ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>` : ""}
           </button>
         `).join("");
       }
@@ -961,6 +1127,7 @@
       if (ui.tab === "dashboard") renderDashboard(main);
       else if (ui.tab === "tasks") renderTasks(main);
       else if (ui.tab === "approvals") renderApprovals(main);
+      else if (ui.tab === "referrals") renderReferrals(main);
       else if (ui.tab === "branding") renderBranding(main);
       else if (ui.tab === "users") renderUsers(main);
       else if (ui.tab === "settings") renderSettings(main);
@@ -979,6 +1146,16 @@
 
     window.setProofFilter = function (status) {
       ui.proofFilter = status;
+      renderCurrentTab();
+    };
+
+    window.setReferralFilter = function (status) {
+      ui.referralFilter = status;
+      renderCurrentTab();
+    };
+
+    window.setReferralSearch = function (val) {
+      ui.referralSearch = val;
       renderCurrentTab();
     };
 
@@ -1076,17 +1253,19 @@
       const activeTasks = db.tasks.filter((t) => t.active).length;
       const pendingProofs = db.proofSubmissions.filter((p) => p.status === "pending").length;
       const pendingWd = db.withdrawalRequests.filter((w) => w.status === "pending").length;
+      const totalRefs = db.referrals.length;
 
       const kpis = [
         { label: "Total Users", val: totalUsers, icon: "fa-users", color: "text-violet-400 bg-violet-500/10 border-violet-500/20", tab: "users" },
         { label: "Blocked Users", val: blockedUsers, icon: "fa-user-slash", color: "text-rose-400 bg-rose-500/10 border-rose-500/20", tab: "users" },
         { label: "Active Tasks", val: activeTasks, icon: "fa-list-check", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20", tab: "tasks" },
         { label: "Pending Proofs", val: pendingProofs, icon: "fa-file-image", color: "text-amber-400 bg-amber-500/10 border-amber-500/20", tab: "approvals" },
-        { label: "Pending Payouts", val: pendingWd, icon: "fa-money-bill-transfer", color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20", tab: "approvals" }
+        { label: "Pending Payouts", val: pendingWd, icon: "fa-money-bill-transfer", color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20", tab: "approvals" },
+        { label: "Referrals", val: totalRefs, icon: "fa-user-plus", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20", tab: "referrals" }
       ];
 
       el.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           ${kpis.map((k) => `
             <button onclick="switchTab('${k.tab}')" class="text-left bg-[#121826] border border-slate-800 hover:border-slate-700 rounded-2xl p-4 space-y-2.5 transition active:scale-[0.98]">
               <div class="w-9 h-9 rounded-xl border ${k.color} flex items-center justify-center text-sm">
@@ -1130,7 +1309,7 @@
               <button onclick="openTaskModal(null)" class="p-3.5 rounded-2xl violet-grad text-white text-left flex items-center justify-between shadow-md shadow-violet-950/40 active:scale-[0.98] transition">
                 <div>
                   <div class="text-xs font-black">Add New Task</div>
-                  <div class="text-[10px] text-violet-200">With custom proof boxes</div>
+                  <div class="text-[10px] text-violet-200">With multi-line steps & proof boxes</div>
                 </div>
                 <i class="fa-solid fa-plus text-sm"></i>
               </button>
@@ -1141,12 +1320,12 @@
                 </div>
                 <i class="fa-solid fa-arrow-right text-xs text-slate-400"></i>
               </button>
-              <button onclick="openApprovalsShortcut('withdrawals')" class="p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-white text-left flex items-center justify-between transition">
+              <button onclick="switchTab('referrals')" class="p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-white text-left flex items-center justify-between transition">
                 <div>
-                  <div class="text-xs font-black">Payout Requests</div>
-                  <div class="text-[10px] text-emerald-400">${pendingWd} awaiting payout</div>
+                  <div class="text-xs font-black">Referrals Manager</div>
+                  <div class="text-[10px] text-emerald-400">${totalRefs} total referrals</div>
                 </div>
-                <i class="fa-solid fa-arrow-right text-xs text-slate-400"></i>
+                <i class="fa-solid fa-user-plus text-xs text-emerald-400"></i>
               </button>
               <button onclick="openApprovalsShortcut('controls')" class="p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-white text-left flex items-center justify-between transition">
                 <div>
@@ -1199,6 +1378,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <h4 class="text-xs sm:text-sm font-black text-white truncate">${esc(t.title)}</h4>
                   ${t.pinned ? `<span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 text-[10px] font-extrabold"><i class="fa-solid fa-thumbtack mr-1"></i>Pinned</span>` : ""}
+                  ${t.trending ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-extrabold"><i class="fa-solid fa-fire mr-1"></i>Trending</span>` : ""}
                   ${t.offerType === "paid"
                     ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black">₹${t.rewardAmount} Paid</span>`
                     : `<span class="px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-300 text-[10px] font-bold">Free</span>`}
@@ -1293,10 +1473,24 @@
       }
     };
 
+    function parseInitialTaskSteps(t) {
+      if (!t) return [""];
+      if (Array.isArray(t.steps) && t.steps.length > 0) {
+        return t.steps.map((s) => String(s || ""));
+      }
+      const raw = String(t.instructions || "").trim();
+      if (!raw) return [""];
+      if (raw.includes("\n\n")) {
+        return raw.split(/\n\s*\n/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim());
+      }
+      return raw.split("\n").map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
+    }
+
     window.openTaskModal = function (taskId) {
       const t = taskId ? db.tasks.find((x) => x.id === taskId) : null;
       ui.draftTaskFields = t ? JSON.parse(JSON.stringify(t.customFields || [])) : [];
       ui.draftTaskTags = t ? (t.tags || []).slice() : [];
+      ui.draftTaskSteps = parseInitialTaskSteps(t);
       ui.draftTaskLogo = t ? (t.logoUrl || "") : "";
       ui.draftTaskBanner = t ? (t.bannerUrl || "") : "";
 
@@ -1338,45 +1532,18 @@
             </label>
           </div>
 
-          <div>
-            <label class="text-[11px] font-bold text-slate-400">Category / Section</label>
-            <select id="tf-section" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-              ${db.sections.map((s) => `<option value="${esc(s.id)}" ${t && t.sectionId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
-            </select>
-          </div>
-          <div>
-            <label class="text-[11px] font-bold text-slate-400">Sub-Section</label>
-            <input id="tf-sub" value="${esc(t ? t.subsection : "")}" placeholder="e.g. Zero Balance" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-          </div>
-
-          <!-- Gallery Upload: Task Logo -->
-          <div>
-            <label class="text-[11px] font-bold text-slate-400 block mb-1">Task Logo (Gallery / Photos)</label>
-            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
-              <img id="tf-logo-preview" src="${esc(ui.draftTaskLogo || "https://placehold.co/80x80/4c1d95/ffffff?text=Logo")}" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
-              <div class="flex-1 flex flex-wrap gap-1.5">
-                <label class="px-3 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold cursor-pointer">
-                  <i class="fa-solid fa-image mr-1"></i>Choose Photo
-                  <input type="file" accept="image/*" class="hidden" onchange="handleTaskLogoFile(this)" />
-                </label>
-                <button type="button" onclick="clearTaskLogo()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold">Clear</button>
-              </div>
+          <!-- Per-Task Trending On/Off Toggle -->
+          <div class="sm:col-span-2 p-3 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-white">Trending Task</div>
+              <div class="text-[10px] text-slate-400">Mark this task as Trending (Off by default)</div>
             </div>
-          </div>
-
-          <!-- Gallery Upload: Task Banner -->
-          <div>
-            <label class="text-[11px] font-bold text-slate-400 block mb-1">Task Banner (Gallery / Photos)</label>
-            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
-              <img id="tf-banner-preview" src="${esc(ui.draftTaskBanner || "https://placehold.co/160x90/4c1d95/ffffff?text=Banner")}" class="w-16 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
-              <div class="flex-1 flex flex-wrap gap-1.5">
-                <label class="px-3 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold cursor-pointer">
-                  <i class="fa-solid fa-photo-film mr-1"></i>Choose Photo
-                  <input type="file" accept="image/*" class="hidden" onchange="handleTaskBannerFile(this)" />
-                </label>
-                <button type="button" onclick="clearTaskBanner()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold">Clear</button>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="tf-trending" type="checkbox" class="sr-only toggle-checkbox toggle-emerald" ${t && t.trending ? "checked" : ""} />
+              <div class="toggle-label w-11 h-6 bg-slate-700 rounded-full transition relative">
+                <div class="toggle-dot w-4 h-4 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
               </div>
-            </div>
+            </label>
           </div>
 
           <div>
@@ -1411,12 +1578,21 @@
           <div id="tf-tags-wrap" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <div>
-          <label class="text-[11px] font-bold text-slate-400">Step-by-Step Instructions</label>
-          <textarea id="tf-inst" rows="3" placeholder="1. Tap Start Offer&#10;2. Complete steps..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(t ? t.instructions : "")}</textarea>
+        <!-- Multi-Line Step-by-Step Instructions Builder -->
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-black text-white">Step-by-Step Instructions</h4>
+              <p class="text-[10px] text-slate-400">Press Enter inside any step box to write multiple lines in one step</p>
+            </div>
+            <button type="button" onclick="addDraftStep()" class="px-3 py-1.5 rounded-xl violet-grad text-white text-[11px] font-extrabold shrink-0">
+              <i class="fa-solid fa-plus mr-1"></i>Add Step
+            </button>
+          </div>
+          <div id="task-steps-editor" class="space-y-2.5"></div>
         </div>
 
-        <!-- Dynamic Custom Proof Field Builder (Keyboard-Written Headings & Boxes) -->
+        <!-- Dynamic Custom Proof Field Builder -->
         <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-700/80 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -1445,8 +1621,57 @@
 
       openModal(t ? "Edit Task" : "Create New Task", body, footer);
       renderDraftTaskTags();
+      renderDraftSteps();
       renderDraftFields();
     };
+
+    window.addDraftStep = function () {
+      ui.draftTaskSteps.push("");
+      renderDraftSteps();
+    };
+
+    window.updateDraftStep = function (idx, val) {
+      if (ui.draftTaskSteps[idx] == null) return;
+      ui.draftTaskSteps[idx] = val;
+    };
+
+    window.moveDraftStep = function (idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= ui.draftTaskSteps.length) return;
+      const tmp = ui.draftTaskSteps[idx];
+      ui.draftTaskSteps[idx] = ui.draftTaskSteps[target];
+      ui.draftTaskSteps[target] = tmp;
+      renderDraftSteps();
+    };
+
+    window.removeDraftStep = function (idx) {
+      if (ui.draftTaskSteps.length <= 1) {
+        ui.draftTaskSteps[0] = "";
+      } else {
+        ui.draftTaskSteps.splice(idx, 1);
+      }
+      renderDraftSteps();
+    };
+
+    function renderDraftSteps() {
+      const wrap = $("task-steps-editor");
+      if (!wrap) return;
+      if (!ui.draftTaskSteps.length) ui.draftTaskSteps = [""];
+      wrap.innerHTML = ui.draftTaskSteps.map((stepText, idx) => `
+        <div class="p-3 rounded-xl bg-[#121826] border border-slate-700/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-black text-violet-400">Step #${idx + 1} (Supports multiple lines)</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveDraftStep(${idx}, -1)" class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 text-[10px]"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" onclick="moveDraftStep(${idx}, 1)" class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 text-[10px]"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" onclick="removeDraftStep(${idx})" class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 text-[10px]"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+          <textarea rows="3" oninput="updateDraftStep(${idx}, this.value)" placeholder="Write one or more lines for Step ${idx + 1}..."
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed">${esc(stepText)}</textarea>
+        </div>
+      `).join("");
+    }
 
     window.handleTaskLogoFile = function (input) {
       const file = input.files && input.files[0];
@@ -1622,6 +1847,9 @@
         });
       }
 
+      const cleanedSteps = ui.draftTaskSteps.map((s) => String(s || "").trim()).filter(Boolean);
+      const joinedInstructions = cleanedSteps.map((s, idx) => `${idx + 1}. ${s}`).join("\n\n");
+
       const offerType = $("tf-type").value;
       const rewardAmount = Number($("tf-reward").value) || 0;
       const sectionId = $("tf-section").value;
@@ -1639,6 +1867,7 @@
         rewardAmount: rewardAmount,
         paidAmount: rewardAmount,
         withdrawalEnabled: !!($("tf-withdraw-enabled") && $("tf-withdraw-enabled").checked),
+        trending: !!($("tf-trending") && $("tf-trending").checked),
         sectionId: sectionId,
         subjectId: sectionId,
         subsection: ($("tf-sub").value || "").trim(),
@@ -1650,7 +1879,8 @@
         redirectUrl: redirectUrl,
         offerUrl: redirectUrl,
         videoUrl: ($("tf-video").value || "").trim(),
-        instructions: ($("tf-inst").value || "").trim(),
+        steps: cleanedSteps,
+        instructions: joinedInstructions,
         customFields: customFields,
         customQuestions: customFields.filter((f) => f.type !== "image").map((f) => f.label).filter(Boolean),
         active: existing ? existing.active : true,
@@ -1700,7 +1930,14 @@
           </div>
 
           <div class="space-y-3">
-            ${list.length === 0 ? `<div class="bg-[#121826] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">No submissions in this queue.</div>` : list.map((p) => `
+            ${list.length === 0 ? `<div class="bg-[#121826] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">No submissions in this queue.</div>` : list.map((p) => {
+              const refRecord = db.referrals.find((r) => (r.referredUid === p.uid || r.id === p.uid) && r.referrerUid && r.referrerUid !== p.uid);
+              const isRefPending = !!(refRecord && refRecord.status === "pending");
+              const isRefDone = !!(refRecord && (refRecord.status === "completed" || refRecord.status === "rewarded"));
+              const refAmt = refRecord ? (Number(refRecord.rewardAmount) || 50) : 50;
+              const referrerUser = refRecord ? db.users.find((u) => u.uid === refRecord.referrerUid || u.docId === refRecord.referrerUid) : null;
+              const referrerLabel = refRecord ? (referrerUser ? referrerUser.name : refRecord.referrerUid) : "";
+              return `
               <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-start justify-between gap-3">
                   <div>
@@ -1726,13 +1963,34 @@
                   </div>
                 </div>
 
+                ${refRecord ? `
+                  <div class="p-3 rounded-xl bg-violet-500/10 border border-violet-500/30 flex items-center justify-between gap-3">
+                    <label for="ref-comm-chk-${esc(p.id)}" class="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
+                      <input id="ref-comm-chk-${esc(p.id)}" type="checkbox" ${isRefPending ? "checked" : ""} ${isRefDone ? "disabled" : ""}
+                        class="mt-0.5 w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0" />
+                      <div class="min-w-0">
+                        <div class="text-xs font-black text-white flex flex-wrap items-center gap-1.5">
+                          <span>Enable ₹${refAmt} Referral Commission</span>
+                          ${isRefDone
+                            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold">Already Credited</span>`
+                            : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-extrabold">Referred User</span>`}
+                        </div>
+                        <div class="text-[11px] text-slate-400 truncate mt-0.5">
+                          Referrer: <strong class="text-violet-300">${esc(referrerLabel)}</strong> (${esc(refRecord.referrerUid)})
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                ` : ""}
+
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button onclick="updateProofStatus('${esc(p.id)}', 'approved')" class="px-3.5 py-2 rounded-xl emerald-grad text-white text-xs font-extrabold"><i class="fa-solid fa-check mr-1"></i>Approve & Credit</button>
                   <button onclick="openRejectProofModal('${esc(p.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-extrabold"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
                   <button onclick="updateProofStatus('${esc(p.id)}', 'hold')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 text-xs font-extrabold"><i class="fa-solid fa-pause mr-1"></i>Hold</button>
                 </div>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
         `;
       } else if (ui.approvalsSubTab === "controls") {
@@ -1850,6 +2108,9 @@
       const p = db.proofSubmissions.find((x) => x.id === id);
       if (!p) return;
       const wasApproved = p.status === "approved";
+      const refChk = $("ref-comm-chk-" + id);
+      const shouldCreditReferral = !!(refChk && refChk.checked);
+
       try {
         await updateDoc(doc(firestore, "submissions", id), {
           status: status,
@@ -1867,33 +2128,38 @@
             });
           }
 
-          // Credit ₹50 referral commission once when a referred user's first Paid task is approved
-          try {
-            const refDocRef = doc(firestore, "referrals", p.uid);
-            const refSnap = await getDoc(refDocRef);
-            if (refSnap.exists()) {
-              const refData = refSnap.data() || {};
-              if (refData.status === "pending" && refData.referrerUid && refData.referrerUid !== p.uid) {
-                const commission = Number(refData.rewardAmount) || 50;
-                await updateDoc(refDocRef, {
-                  status: "completed",
-                  approvedTaskId: p.taskId || "",
-                  completedAtMs: Date.now()
-                });
-                const referrerRef = doc(firestore, "users", refData.referrerUid);
-                const referrerSnap = await getDoc(referrerRef);
-                if (referrerSnap.exists()) {
-                  await updateDoc(referrerRef, {
-                    referralBalance: increment(commission),
-                    activity: arrayUnion(`Referral commission +₹${commission} (${p.userName || p.uid})`)
+          // Credit ₹50 referral commission only when the checkbox is enabled
+          if (shouldCreditReferral) {
+            try {
+              const refDocRef = doc(firestore, "referrals", p.uid);
+              const refSnap = await getDoc(refDocRef);
+              if (refSnap.exists()) {
+                const refData = refSnap.data() || {};
+                if (refData.status === "pending" && refData.referrerUid && refData.referrerUid !== p.uid) {
+                  const commission = Number(refData.rewardAmount) || 50;
+                  await updateDoc(refDocRef, {
+                    status: "completed",
+                    approvedTaskId: p.taskId || "",
+                    completedAtMs: Date.now()
                   });
+                  const referrerRef = doc(firestore, "users", refData.referrerUid);
+                  const referrerSnap = await getDoc(referrerRef);
+                  if (referrerSnap.exists()) {
+                    await updateDoc(referrerRef, {
+                      referralBalance: increment(commission),
+                      activity: arrayUnion(`Referral commission +₹${commission} (${p.userName || p.uid})`)
+                    });
+                  }
+                  showToast(`Proof approved & +₹${commission} referral credited`);
+                  return;
                 }
-                showToast(`Proof approved & +₹${commission} referral credited`);
-                return;
               }
+            } catch (refErr) {
+              console.warn("Referral commission credit skipped:", refErr);
             }
-          } catch (refErr) {
-            console.warn("Referral commission credit skipped:", refErr);
+          } else if (refChk) {
+            showToast("Proof approved (₹50 referral commission disabled)");
+            return;
           }
         }
         showToast(`Proof marked as ${status}`);
@@ -2027,7 +2293,172 @@
       }
     };
 
-    // ==================== 4. BRANDING, BANNERS, SECTIONS & LEGAL ====================
+    // ==================== 4. REFERRALS MANAGEMENT ====================
+    function renderReferrals(el) {
+      const total = db.referrals.length;
+      const completed = db.referrals.filter((r) => r.status === "completed" || r.status === "rewarded").length;
+      const pending = db.referrals.filter((r) => r.status === "pending").length;
+      const totalEarned = db.referrals
+        .filter((r) => r.status === "completed" || r.status === "rewarded")
+        .reduce((sum, r) => sum + (Number(r.rewardAmount) || 50), 0);
+
+      const q = (ui.referralSearch || "").toLowerCase();
+      const filtered = db.referrals.filter((r) => {
+        if (ui.referralFilter === "pending" && r.status !== "pending") return false;
+        if (ui.referralFilter === "completed" && r.status !== "completed" && r.status !== "rewarded") return false;
+        if (ui.referralFilter === "rejected" && r.status !== "rejected") return false;
+        if (q) {
+          const refUser = db.users.find((u) => u.uid === r.referrerUid || u.docId === r.referrerUid);
+          const refName = refUser ? refUser.name : "";
+          const hay = `${r.referredName} ${r.referredUid} ${r.referrerUid} ${refName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const refWithdrawals = db.withdrawalRequests.filter((w) => w.type === "referral");
+
+      el.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400">Total Referrals</div>
+            <div class="text-2xl font-black text-white mt-1">${total}</div>
+          </div>
+          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400">Credited (₹50)</div>
+            <div class="text-2xl font-black text-emerald-400 mt-1">${completed}</div>
+          </div>
+          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400">Pending Review</div>
+            <div class="text-2xl font-black text-amber-400 mt-1">${pending}</div>
+          </div>
+          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
+            <div class="text-[11px] font-semibold text-slate-400">Total Commission</div>
+            <div class="text-2xl font-black text-violet-400 mt-1">₹${totalEarned}</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input value="${esc(ui.referralSearch)}" oninput="setReferralSearch(this.value)" placeholder="Search referred user or referrer ID..."
+              class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#121826] border border-slate-800 text-xs text-white" />
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${["all", "pending", "completed", "rejected"].map((f) => `
+              <button onclick="setReferralFilter('${f}')" class="px-3.5 py-2 rounded-xl text-xs font-bold capitalize transition ${ui.referralFilter === f ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">
+                ${f === "completed" ? "Credited" : f}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${filtered.length === 0 ? `<div class="bg-[#121826] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">No referral records match this filter.</div>` : filtered.map((r) => {
+            const referrer = db.users.find((u) => u.uid === r.referrerUid || u.docId === r.referrerUid);
+            const isCredited = r.status === "completed" || r.status === "rewarded";
+            const isRejected = r.status === "rejected";
+            return `
+              <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs sm:text-sm font-black text-white">${esc(r.referredName)}</span>
+                    <span class="text-[11px] text-slate-400">(${esc(r.referredUid)})</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isCredited ? "bg-emerald-500/20 text-emerald-400" : isRejected ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"}">
+                      ${isCredited ? "₹50 Credited" : isRejected ? "Ineligible" : "Pending"}
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    Referred by: <strong class="text-violet-300">${esc(referrer ? referrer.name : (r.referrerUid || "Unknown"))}</strong> (${esc(r.referrerUid || "N/A")})
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  ${!isCredited ? `
+                    <button onclick="approveReferralBonus('${esc(r.id)}')" class="px-3 py-1.5 rounded-xl emerald-grad text-white text-xs font-extrabold">
+                      <i class="fa-solid fa-check mr-1"></i>Approve & Credit ₹50
+                    </button>
+                  ` : ""}
+                  ${!isRejected ? `
+                    <button onclick="setReferralStatus('${esc(r.id)}', 'rejected')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-extrabold">
+                      Mark Ineligible
+                    </button>
+                  ` : `
+                    <button onclick="setReferralStatus('${esc(r.id)}', 'pending')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
+                      Reset Pending
+                    </button>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <!-- Referral Withdrawal Requests -->
+        <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">Referral Payout Requests</h3>
+            <span class="text-[11px] font-bold text-slate-400">${refWithdrawals.length} requests</span>
+          </div>
+          ${refWithdrawals.length === 0 ? `<div class="text-xs text-slate-500 py-2">No referral withdrawal requests yet.</div>` : refWithdrawals.map((w) => `
+            <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <div class="text-xs font-black text-white">${esc(w.userName)} <span class="text-slate-400 font-semibold">(${esc(w.userId)})</span></div>
+                <div class="text-[11px] text-emerald-400 font-bold">${esc(w.method)} • ${esc(w.destination)} • ₹${w.amount}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${w.status === "paid" ? "bg-emerald-500/20 text-emerald-400" : w.status === "rejected" ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"}">${esc(w.status)}</span>
+                ${w.status === "pending" ? `
+                  <button onclick="openApprovePayoutModal('${esc(w.id)}')" class="px-3 py-1.5 rounded-xl emerald-grad text-white text-xs font-extrabold">Mark Paid</button>
+                  <button onclick="rejectPayout('${esc(w.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-extrabold">Reject</button>
+                ` : ""}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    window.approveReferralBonus = async function (refId) {
+      const r = db.referrals.find((x) => x.id === refId);
+      if (!r || !r.referrerUid || r.referrerUid === r.referredUid) {
+        showToast("Invalid referrer record", "error");
+        return;
+      }
+      if (r.status === "completed" || r.status === "rewarded") {
+        showToast("Commission already credited");
+        return;
+      }
+      const commission = Number(r.rewardAmount) || 50;
+      try {
+        await updateDoc(doc(firestore, "referrals", refId), {
+          status: "completed",
+          completedAtMs: Date.now()
+        });
+        const referrerRef = doc(firestore, "users", r.referrerUid);
+        const referrerSnap = await getDoc(referrerRef);
+        if (referrerSnap.exists()) {
+          await updateDoc(referrerRef, {
+            referralBalance: increment(commission),
+            activity: arrayUnion(`Referral commission +₹${commission} (${r.referredName || r.referredUid})`)
+          });
+        }
+        showToast(`₹${commission} referral commission credited`);
+      } catch (err) {
+        showToast("Credit failed: " + err.message, "error");
+      }
+    };
+
+    window.setReferralStatus = async function (refId, status) {
+      try {
+        await updateDoc(doc(firestore, "referrals", refId), { status });
+        showToast(`Referral marked as ${status}`);
+      } catch (err) {
+        showToast("Update failed: " + err.message, "error");
+      }
+    };
+
+    // ==================== 5. BRANDING, BANNERS, SECTIONS & LEGAL ====================
     function renderBranding(el) {
       const subTabs = [
         { id: "brand", label: "Branding & Headings" },
@@ -2054,12 +2485,12 @@
                 </div>
               </div>
               <div class="sm:col-span-2">
-                <label class="text-[11px] font-bold text-slate-400 block mb-1.5">Main App Logo (Upload from Gallery / Photos)</label>
+                <label class="text-[11px] font-bold text-slate-400 block mb-1.5">Welcome Screen & Main App Logo (Choose from Album / Photos)</label>
                 <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-700">
                   <img id="br-logo-preview" src="${esc(b.logoUrl || "https://placehold.co/96x96/6d28d9/ffffff?text=DS")}" class="w-14 h-14 rounded-2xl object-cover border border-slate-700 shrink-0" />
                   <div class="flex flex-wrap items-center gap-2">
                     <label class="px-4 py-2 rounded-xl violet-grad text-white text-xs font-extrabold cursor-pointer">
-                      <i class="fa-solid fa-image mr-1.5"></i>Choose from Gallery
+                      <i class="fa-solid fa-image mr-1.5"></i>Choose from Album
                       <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(this)" />
                     </label>
                     ${b.logoUrl ? `<button type="button" onclick="clearBrandLogo()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Remove</button>` : ""}
@@ -2218,7 +2649,7 @@
         const prev = $("br-logo-preview");
         if (prev) prev.src = dataUrl;
         await saveConfigToFirestore();
-        showToast("App logo updated from gallery");
+        showToast("Welcome & App logo updated from album");
       });
     };
 
@@ -2398,7 +2829,7 @@
       await saveConfigToFirestore();
     };
 
-    // ==================== 5. USERS MANAGEMENT ====================
+    // ==================== 6. USERS MANAGEMENT ====================
     function buildUsersListHtml() {
       const q = ui.userSearch.toLowerCase();
       const list = db.users.filter((u) => {
@@ -2584,7 +3015,7 @@
       }
     };
 
-    // ==================== 6. TELEGRAM, SUPPORT & SETTINGS ====================
+    // ==================== 7. TELEGRAM, SUPPORT & SETTINGS ====================
     function renderSettings(el) {
       const s = db.settings;
       el.innerHTML = `
@@ -2651,6 +3082,10 @@
                 </div>
               `).join("")}
             </div>
+
+            <button onclick="saveAllSettings()" class="w-full py-3 rounded-2xl violet-grad hover:opacity-95 text-white text-xs font-extrabold shadow-lg shadow-violet-950/40 transition">
+              Save Settings
+            </button>
           </div>
 
           <!-- Admin Login History (Red Mark on Other Device Logins) -->
@@ -2702,56 +3137,6 @@
       };
       await saveConfigToFirestore();
       showToast("All settings saved to Firestore");
-    };
-
-    window.exportConfigJson = function () {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "dealscreen-admin-backup.json";
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Configuration JSON exported");
-    };
-
-    window.importConfigJson = function (input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const d = getDefaultConfig();
-          db.maintenance = { ...d.maintenance, ...(parsed.maintenance || {}) };
-          db.branding = { ...d.branding, ...(parsed.branding || {}) };
-          if (Array.isArray(parsed.sections)) db.sections = parsed.sections;
-          if (Array.isArray(parsed.banners)) db.banners = parsed.banners;
-          if (parsed.withdrawalSettings) db.withdrawalSettings = { ...d.withdrawalSettings, ...parsed.withdrawalSettings };
-          if (parsed.legal) db.legal = { ...d.legal, ...parsed.legal };
-          if (parsed.settings) db.settings = { ...d.settings, ...parsed.settings };
-
-          await saveConfigToFirestore();
-
-          if (Array.isArray(parsed.tasks)) {
-            for (const t of parsed.tasks) {
-              const tid = t.id || ("task_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-              await setDoc(doc(firestore, "tasks", tid), {
-                ...t,
-                id: tid,
-                isPaid: t.offerType === "paid" || !!t.isPaid,
-                paidAmount: Number(t.rewardAmount != null ? t.rewardAmount : t.paidAmount) || 0,
-                subjectId: t.sectionId || t.subjectId || "",
-                offerUrl: t.redirectUrl || t.offerUrl || ""
-              }, { merge: true });
-            }
-          }
-          showToast("Backup imported & synced to Firestore");
-        } catch (err) {
-          showToast("Invalid JSON file: " + err.message, "error");
-        }
-      };
-      reader.readAsText(file);
     };
   </script>
 </body>
