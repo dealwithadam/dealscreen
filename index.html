@@ -229,6 +229,81 @@
     <img id="lightbox-img" src="" alt="Proof zoom" class="max-w-full max-h-[88vh] rounded-2xl border border-slate-700 shadow-2xl object-contain" />
   </div>
 
+  <!-- ==================== ADMIN GALLERY IMAGE FRAME & ZOOM EDITOR ==================== -->
+  <div id="crop-editor-modal" onclick="if(event.target===this) cancelImageCropEditor()" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-fade">
+    <div class="w-full max-w-lg bg-[#121826] border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh] animate-slide">
+      <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-black uppercase tracking-wider text-violet-400">Gallery Image Frame Editor</div>
+          <h3 id="crop-modal-title" class="text-sm font-black text-white">Adjust Image Shape</h3>
+        </div>
+        <button type="button" onclick="cancelImageCropEditor()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Frame Stage matching User App container shape -->
+        <div class="w-full py-4 px-2 rounded-2xl bg-[#0b0f19] border border-slate-800 flex flex-col items-center justify-center gap-2">
+          <div id="crop-frame-box" class="relative overflow-hidden border-2 border-violet-400 shadow-lg shadow-violet-950/50 bg-slate-900 select-none touch-none cursor-grab active:cursor-grabbing"
+               style="width: 320px; height: 123px; border-radius: 20px;">
+            <img id="crop-target-img" src="" draggable="false" alt="Crop preview" class="max-w-none origin-center pointer-events-none select-none" />
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+              <div class="border-r border-b border-white/15"></div>
+              <div class="border-r border-b border-white/15"></div>
+              <div class="border-b border-white/15"></div>
+              <div class="border-r border-b border-white/15"></div>
+              <div class="border-r border-b border-white/15"></div>
+              <div class="border-b border-white/15"></div>
+              <div class="border-r border-white/15"></div>
+              <div class="border-r border-white/15"></div>
+              <div></div>
+            </div>
+          </div>
+          <div id="crop-shape-caption" class="text-[10px] font-bold text-slate-400">Drag image to position • Use Zoom or buttons below</div>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-slate-300"><i class="fa-solid fa-magnifying-glass text-violet-400 mr-1.5"></i>Zoom</span>
+            <span id="crop-zoom-label" class="text-violet-300 font-mono">100%</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepCropZoom(-0.15)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center justify-center">
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <input id="crop-zoom-slider" type="range" min="0.4" max="3" step="0.02" value="1" oninput="onCropSliderChange(this.value)" class="flex-1 accent-violet-500 cursor-pointer" />
+            <button type="button" onclick="stepCropZoom(0.15)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center justify-center">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fit / Stretch / Fill Buttons -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setCropMode('full')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-maximize text-emerald-400"></i>
+            <span>Full Image</span>
+          </button>
+          <button type="button" onclick="setCropMode('stretch')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-up-right-and-down-left-from-center text-violet-400"></i>
+            <span>Stretch</span>
+          </button>
+          <button type="button" onclick="setCropMode('cover')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-crop text-amber-400"></i>
+            <span>Fill Crop</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-900/60 flex items-center justify-end gap-2">
+        <button type="button" onclick="cancelImageCropEditor()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+        <button type="button" onclick="applyImageCropEditor()" class="px-5 py-2 rounded-xl violet-grad text-white text-xs font-extrabold shadow-md">Use Image</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast" class="hidden fixed bottom-20 lg:bottom-6 right-4 z-50 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 text-white text-xs font-bold shadow-xl flex items-center gap-2.5 animate-slide">
     <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -313,6 +388,292 @@
     };
 
     applyTheme((function () { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; } })());
+
+    // ==================== TYPE LETTERS FORMATTING HELPER ====================
+    window.applyLetterFormat = function (targetId, styleType, stepIdx) {
+      const el = $(targetId);
+      if (!el) return;
+      const start = el.selectionStart != null ? el.selectionStart : el.value.length;
+      const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+      const val = String(el.value || "");
+      const selected = val.slice(start, end);
+
+      const wrappers = {
+        bold: ["**", "**"],
+        italic: ["*", "*"],
+        underline: ["<u>", "</u>"],
+        strike: ["~~", "~~"],
+        mono: ["`", "`"],
+        spoiler: ["||", "||"],
+        quote: ["> ", ""]
+      };
+      const pair = wrappers[styleType];
+      if (!pair) return;
+
+      let nextVal = "";
+      let nextStart = start;
+      let nextEnd = end;
+
+      if (styleType === "quote") {
+        const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+        const beforeLine = val.slice(0, lineStart);
+        const targetSlice = val.slice(lineStart, end);
+        const quoted = targetSlice.split("\n").map((ln) => ln.startsWith("> ") ? ln : ("> " + ln)).join("\n");
+        const afterEnd = val.slice(end);
+        nextVal = beforeLine + quoted + afterEnd;
+        nextStart = lineStart;
+        nextEnd = lineStart + quoted.length;
+      } else {
+        const wrapped = pair[0] + selected + pair[1];
+        nextVal = val.slice(0, start) + wrapped + val.slice(end);
+        if (selected.length > 0) {
+          nextStart = start + pair[0].length;
+          nextEnd = nextStart + selected.length;
+        } else {
+          nextStart = start + pair[0].length;
+          nextEnd = nextStart;
+        }
+      }
+
+      el.value = nextVal;
+      el.focus();
+      try { el.setSelectionRange(nextStart, nextEnd); } catch (e) {}
+
+      if (typeof stepIdx === "number" && !Number.isNaN(stepIdx)) {
+        window.updateDraftStep(stepIdx, nextVal);
+      }
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    function renderLetterEditorBar(targetId, stepIdx) {
+      const sArg = typeof stepIdx === "number" ? String(stepIdx) : "null";
+      return `
+        <div class="flex flex-wrap items-center gap-1 pb-1.5">
+          <button type="button" onclick="applyLetterFormat('${targetId}','bold',${sArg})" title="Bold (**text**)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black">B</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','italic',${sArg})" title="Italic (*text*)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] italic font-semibold">I</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','underline',${sArg})" title="Underline (<u>text</u>)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] underline font-bold">U</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','strike',${sArg})" title="Strikethrough (~~text~~)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] line-through font-bold">S</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','mono',${sArg})" title="Mono / Copyable (\`text\`)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-violet-300 text-[10px] font-mono font-bold">Mono</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','spoiler',${sArg})" title="Spoiler (||text||)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[10px] font-extrabold">Spoiler</button>
+          <button type="button" onclick="applyLetterFormat('${targetId}','quote',${sArg})" title="Quote (> text)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[10px] font-extrabold">Quote</button>
+        </div>
+      `;
+    }
+
+    // ==================== ADMIN GALLERY IMAGE CROPPER ENGINE ====================
+    const cropState = {
+      active: false,
+      onApply: null,
+      frameW: 320,
+      frameH: 123,
+      outW: 640,
+      outH: 246,
+      imgW: 1,
+      imgH: 1,
+      scale: 1,
+      panX: 0,
+      panY: 0,
+      stretch: false,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    window.openGalleryCropEditor = function (file, opts, onApply) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("Please select a valid photo from gallery", "error");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          cropState.active = true;
+          cropState.onApply = onApply;
+          cropState.frameW = (opts && opts.frameW) || 320;
+          cropState.frameH = (opts && opts.frameH) || 123;
+          cropState.outW = (opts && opts.outW) || 640;
+          cropState.outH = (opts && opts.outH) || 246;
+          cropState.imgW = img.naturalWidth || img.width || 1;
+          cropState.imgH = img.naturalHeight || img.height || 1;
+          cropState.stretch = false;
+          cropState.panX = 0;
+          cropState.panY = 0;
+
+          const coverScale = Math.max(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
+          cropState.scale = Number(Math.max(0.4, Math.min(3, coverScale)).toFixed(2));
+
+          const modal = $("crop-editor-modal");
+          const titleEl = $("crop-modal-title");
+          const capEl = $("crop-shape-caption");
+          const boxEl = $("crop-frame-box");
+          const targetImg = $("crop-target-img");
+          const slider = $("crop-zoom-slider");
+
+          if (titleEl) titleEl.textContent = (opts && opts.title) || "Adjust Image Shape";
+          if (capEl) capEl.textContent = (opts && opts.caption) || "Drag to position • Zoom in/out or tap Full Image / Stretch";
+          if (boxEl) {
+            boxEl.style.width = cropState.frameW + "px";
+            boxEl.style.height = cropState.frameH + "px";
+            boxEl.style.borderRadius = (opts && opts.radius) || "20px";
+          }
+          if (targetImg) {
+            targetImg.src = ev.target.result;
+          }
+          if (slider) {
+            slider.value = String(cropState.scale);
+          }
+
+          renderCropTransform();
+          bindCropPointerEvents();
+          if (modal) modal.classList.remove("hidden");
+        };
+        img.onerror = function () {
+          showToast("Could not read selected image", "error");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function renderCropTransform() {
+      const imgEl = $("crop-target-img");
+      const zoomLbl = $("crop-zoom-label");
+      const slider = $("crop-zoom-slider");
+      if (!imgEl) return;
+
+      if (cropState.stretch) {
+        imgEl.style.width = cropState.frameW + "px";
+        imgEl.style.height = cropState.frameH + "px";
+        imgEl.style.transform = `translate(${cropState.panX}px, ${cropState.panY}px) scale(${cropState.scale})`;
+      } else {
+        imgEl.style.width = cropState.imgW + "px";
+        imgEl.style.height = cropState.imgH + "px";
+        imgEl.style.transform = `translate(${cropState.panX}px, ${cropState.panY}px) scale(${cropState.scale})`;
+      }
+
+      if (zoomLbl) zoomLbl.textContent = Math.round(cropState.scale * 100) + "%";
+      if (slider) slider.value = String(Math.max(0.4, Math.min(3, cropState.scale)));
+    }
+
+    window.onCropSliderChange = function (val) {
+      cropState.stretch = false;
+      cropState.scale = Math.max(0.4, Math.min(3, Number(val) || 1));
+      renderCropTransform();
+    };
+
+    window.stepCropZoom = function (delta) {
+      cropState.stretch = false;
+      cropState.scale = Math.max(0.4, Math.min(3, Number((cropState.scale + delta).toFixed(2))));
+      renderCropTransform();
+    };
+
+    window.setCropMode = function (mode) {
+      cropState.panX = 0;
+      cropState.panY = 0;
+      if (mode === "full") {
+        cropState.stretch = false;
+        const fitScale = Math.min(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
+        cropState.scale = Math.max(0.4, Math.min(3, Number(fitScale.toFixed(2))));
+      } else if (mode === "stretch") {
+        cropState.stretch = true;
+        cropState.scale = 1;
+      } else {
+        cropState.stretch = false;
+        const coverScale = Math.max(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
+        cropState.scale = Math.max(0.4, Math.min(3, Number(coverScale.toFixed(2))));
+      }
+      renderCropTransform();
+    };
+
+    function bindCropPointerEvents() {
+      const box = $("crop-frame-box");
+      if (!box || box.dataset.cropBound === "1") return;
+      box.dataset.cropBound = "1";
+
+      const startDrag = (x, y) => {
+        if (!cropState.active) return;
+        cropState.dragging = true;
+        cropState.lastX = x;
+        cropState.lastY = y;
+      };
+      const moveDrag = (x, y) => {
+        if (!cropState.dragging) return;
+        cropState.panX += (x - cropState.lastX);
+        cropState.panY += (y - cropState.lastY);
+        cropState.lastX = x;
+        cropState.lastY = y;
+        renderCropTransform();
+      };
+      const endDrag = () => {
+        cropState.dragging = false;
+      };
+
+      box.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+      window.addEventListener("mouseup", endDrag);
+
+      box.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      box.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches.length) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      box.addEventListener("touchend", endDrag);
+      box.addEventListener("touchcancel", endDrag);
+    }
+
+    window.cancelImageCropEditor = function () {
+      cropState.active = false;
+      cropState.dragging = false;
+      cropState.onApply = null;
+      const modal = $("crop-editor-modal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.applyImageCropEditor = function () {
+      const imgEl = $("crop-target-img");
+      if (!imgEl || !cropState.onApply) {
+        cancelImageCropEditor();
+        return;
+      }
+
+      try {
+        const outW = cropState.outW || 640;
+        const outH = cropState.outH || 246;
+        const ratioX = outW / cropState.frameW;
+        const ratioY = outH / cropState.frameH;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext("2d");
+
+        ctx.save();
+        if (cropState.stretch) {
+          const drawW = outW * cropState.scale;
+          const drawH = outH * cropState.scale;
+          const dx = (outW - drawW) / 2 + cropState.panX * ratioX;
+          const dy = (outH - drawH) / 2 + cropState.panY * ratioY;
+          ctx.drawImage(imgEl, dx, dy, drawW, drawH);
+        } else {
+          const drawW = cropState.imgW * cropState.scale * ratioX;
+          const drawH = cropState.imgH * cropState.scale * ratioY;
+          const dx = (outW - drawW) / 2 + cropState.panX * ratioX;
+          const dy = (outH - drawH) / 2 + cropState.panY * ratioY;
+          ctx.drawImage(imgEl, dx, dy, drawW, drawH);
+        }
+        ctx.restore();
+
+        const resultUrl = canvas.toDataURL("image/jpeg", 0.82);
+        const cb = cropState.onApply;
+        cancelImageCropEditor();
+        cb(resultUrl);
+      } catch (err) {
+        console.error("Crop export failed:", err);
+        showToast("Could not apply image crop", "error");
+      }
+    };
 
     function compressPhotoFile(file, maxW, cb) {
       if (!file || !file.type.startsWith("image/")) {
@@ -1331,6 +1692,7 @@
                 </div>
               </label>
             </div>
+            ${renderLetterEditorBar("maint-msg-input", null)}
             <textarea id="maint-msg-input" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-violet-500">${esc(db.maintenance.message)}</textarea>
             <button onclick="saveMaintenanceMsg()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
               Save Maintenance Message
@@ -1541,32 +1903,17 @@
       }
     };
 
-    function normalizeStepObj(item) {
-      if (item && typeof item === "object") {
-        return {
-          text: String(item.text || ""),
-          buttonLabel: String(item.buttonLabel || ""),
-          buttonUrl: String(item.buttonUrl || "")
-        };
-      }
-      return {
-        text: String(item || ""),
-        buttonLabel: "",
-        buttonUrl: ""
-      };
-    }
-
     function parseInitialTaskSteps(t) {
-      if (!t) return [{ text: "", buttonLabel: "", buttonUrl: "" }];
+      if (!t) return [""];
       if (Array.isArray(t.steps) && t.steps.length > 0) {
-        return t.steps.map(normalizeStepObj);
+        return t.steps.map((s) => String(s || ""));
       }
       const raw = String(t.instructions || "").trim();
-      if (!raw) return [{ text: "", buttonLabel: "", buttonUrl: "" }];
-      const blocks = raw.includes("\n\n")
-        ? raw.split(/\n\s*\n/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean)
-        : raw.split("\n").map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
-      return blocks.length ? blocks.map((txt) => ({ text: txt, buttonLabel: "", buttonUrl: "" })) : [{ text: "", buttonLabel: "", buttonUrl: "" }];
+      if (!raw) return [""];
+      if (raw.includes("\n\n")) {
+        return raw.split(/\n\s*\n/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim());
+      }
+      return raw.split("\n").map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
     }
 
     window.openTaskModal = function (taskId) {
@@ -1758,20 +2105,13 @@
     };
 
     window.addDraftStep = function () {
-      ui.draftTaskSteps.push({ text: "", buttonLabel: "", buttonUrl: "" });
+      ui.draftTaskSteps.push("");
       renderDraftSteps();
     };
 
     window.updateDraftStep = function (idx, val) {
       if (ui.draftTaskSteps[idx] == null) return;
-      ui.draftTaskSteps[idx] = normalizeStepObj(ui.draftTaskSteps[idx]);
-      ui.draftTaskSteps[idx].text = val;
-    };
-
-    window.updateDraftStepButton = function (idx, field, val) {
-      if (ui.draftTaskSteps[idx] == null) return;
-      ui.draftTaskSteps[idx] = normalizeStepObj(ui.draftTaskSteps[idx]);
-      ui.draftTaskSteps[idx][field] = val;
+      ui.draftTaskSteps[idx] = val;
     };
 
     window.moveDraftStep = function (idx, dir) {
@@ -1785,7 +2125,7 @@
 
     window.removeDraftStep = function (idx) {
       if (ui.draftTaskSteps.length <= 1) {
-        ui.draftTaskSteps[0] = { text: "", buttonLabel: "", buttonUrl: "" };
+        ui.draftTaskSteps[0] = "";
       } else {
         ui.draftTaskSteps.splice(idx, 1);
       }
@@ -1795,11 +2135,9 @@
     function renderDraftSteps() {
       const wrap = $("task-steps-editor");
       if (!wrap) return;
-      if (!ui.draftTaskSteps.length) ui.draftTaskSteps = [{ text: "", buttonLabel: "", buttonUrl: "" }];
-      wrap.innerHTML = ui.draftTaskSteps.map((rawStep, idx) => {
-        const st = normalizeStepObj(rawStep);
-        return `
-        <div class="p-3 rounded-xl bg-[#121826] border border-slate-700/80 space-y-2.5">
+      if (!ui.draftTaskSteps.length) ui.draftTaskSteps = [""];
+      wrap.innerHTML = ui.draftTaskSteps.map((stepText, idx) => `
+        <div class="p-3 rounded-xl bg-[#121826] border border-slate-700/80 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-black text-violet-400">Step #${idx + 1} (Supports multiple lines)</span>
             <div class="flex items-center gap-1">
@@ -1808,32 +2146,30 @@
               <button type="button" onclick="removeDraftStep(${idx})" class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 text-[10px]"><i class="fa-solid fa-trash"></i></button>
             </div>
           </div>
-          <textarea rows="3" oninput="updateDraftStep(${idx}, this.value)" placeholder="Write one or more lines for Step ${idx + 1}..."
-            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed">${esc(st.text)}</textarea>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
-            <div>
-              <label class="text-[10px] font-bold text-slate-400 block mb-1">Optional Step URL (shows button on User App)</label>
-              <input type="url" value="${esc(st.buttonUrl)}" oninput="updateDraftStepButton(${idx}, 'buttonUrl', this.value)" placeholder="https://..."
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-400 block mb-1">Custom Button Name</label>
-              <input type="text" value="${esc(st.buttonLabel)}" oninput="updateDraftStepButton(${idx}, 'buttonLabel', this.value)" placeholder="e.g. Open Link / Apply Now"
-                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
-            </div>
-          </div>
+          ${renderLetterEditorBar("draft-step-ta-" + idx, idx)}
+          <textarea id="draft-step-ta-${idx}" rows="3" oninput="updateDraftStep(${idx}, this.value)" placeholder="Write one or more lines for Step ${idx + 1}..."
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed">${esc(stepText)}</textarea>
         </div>
-      `;
-      }).join("");
+      `).join("");
     }
 
     window.handleTaskLogoFile = function (input) {
       const file = input.files && input.files[0];
-      compressPhotoFile(file, 220, function (dataUrl) {
+      if (!file) return;
+      input.value = "";
+      openGalleryCropEditor(file, {
+        title: "Task Logo Frame",
+        caption: "Matches User App task icon (square)",
+        frameW: 160,
+        frameH: 160,
+        outW: 320,
+        outH: 320,
+        radius: "20px"
+      }, function (dataUrl) {
         ui.draftTaskLogo = dataUrl;
         const prev = $("tf-logo-preview");
         if (prev) prev.src = dataUrl;
-        showToast("Task logo photo selected");
+        showToast("Task logo applied");
       });
     };
 
@@ -1845,11 +2181,21 @@
 
     window.handleTaskBannerFile = function (input) {
       const file = input.files && input.files[0];
-      compressPhotoFile(file, 720, function (dataUrl) {
+      if (!file) return;
+      input.value = "";
+      openGalleryCropEditor(file, {
+        title: "Task Card Banner Frame",
+        caption: "Matches User App offer card banner (wide)",
+        frameW: 320,
+        frameH: 111,
+        outW: 640,
+        outH: 222,
+        radius: "20px"
+      }, function (dataUrl) {
         ui.draftTaskBanner = dataUrl;
         const prev = $("tf-banner-preview");
         if (prev) prev.src = dataUrl;
-        showToast("Task banner photo selected");
+        showToast("Task banner applied");
       });
     };
 
@@ -2001,17 +2347,8 @@
         });
       }
 
-      const cleanedSteps = ui.draftTaskSteps
-        .map(normalizeStepObj)
-        .map((s) => ({
-          text: s.text.trim(),
-          buttonLabel: s.buttonLabel.trim(),
-          buttonUrl: s.buttonUrl.trim()
-        }))
-        .filter((s) => s.text || s.buttonUrl);
-      const joinedInstructions = cleanedSteps
-        .map((s, idx) => `${idx + 1}. ${s.text || (s.buttonLabel || "Open Step Link")}`)
-        .join("\n\n");
+      const cleanedSteps = ui.draftTaskSteps.map((s) => String(s || "").trim()).filter(Boolean);
+      const joinedInstructions = cleanedSteps.map((s, idx) => `${idx + 1}. ${s}`).join("\n\n");
 
       const offerType = $("tf-type").value;
       const rewardAmount = Number($("tf-reward").value) || 0;
@@ -3178,12 +3515,22 @@
 
     window.handleLogoUpload = function (input) {
       const file = input.files && input.files[0];
-      compressPhotoFile(file, 220, async function (dataUrl) {
+      if (!file) return;
+      input.value = "";
+      openGalleryCropEditor(file, {
+        title: "App Logo Frame",
+        caption: "Matches User App header & welcome icon",
+        frameW: 160,
+        frameH: 160,
+        outW: 320,
+        outH: 320,
+        radius: "24px"
+      }, async function (dataUrl) {
         db.branding.logoUrl = dataUrl;
         const prev = $("br-logo-preview");
         if (prev) prev.src = dataUrl;
         await saveConfigToFirestore();
-        showToast("Welcome & App logo updated from album");
+        showToast("Welcome & App logo updated");
       });
     };
 
@@ -3249,11 +3596,21 @@
 
     window.handlePromoBannerFile = function (input) {
       const file = input.files && input.files[0];
-      compressPhotoFile(file, 760, function (dataUrl) {
+      if (!file) return;
+      input.value = "";
+      openGalleryCropEditor(file, {
+        title: "Trending Banner Frame",
+        caption: "Matches User App home carousel banner",
+        frameW: 320,
+        frameH: 123,
+        outW: 640,
+        outH: 246,
+        radius: "20px"
+      }, function (dataUrl) {
         ui.draftBannerImg = dataUrl;
         const prev = $("bn-img-preview");
         if (prev) prev.src = dataUrl;
-        showToast("Banner photo selected");
+        showToast("Banner photo applied");
       });
     };
 
