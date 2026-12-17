@@ -369,10 +369,10 @@
           welcomeSpinnerColor: "#6ee7b7"
         },
         sections: [
-          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Savings Ac", "Demat Ac", "Loans", "Credit Cards"] },
-          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: ["UPI", "Loots Cashback", "Other"] },
-          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: ["Instant Refer", "Apps", "Tasks"] },
-          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: ["Coins", "Rewards", "Other", "Vouchers"] }
+          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Zero Balance", "Demat"] },
+          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: ["UPI Cashback", "Shopping"] },
+          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: ["Instant Refer", "Apps"] },
+          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: ["Free Coins", "Vouchers"] }
         ],
         banners: [
           {
@@ -1541,17 +1541,32 @@
       }
     };
 
+    function normalizeStepObj(item) {
+      if (item && typeof item === "object") {
+        return {
+          text: String(item.text || ""),
+          buttonLabel: String(item.buttonLabel || ""),
+          buttonUrl: String(item.buttonUrl || "")
+        };
+      }
+      return {
+        text: String(item || ""),
+        buttonLabel: "",
+        buttonUrl: ""
+      };
+    }
+
     function parseInitialTaskSteps(t) {
-      if (!t) return [""];
+      if (!t) return [{ text: "", buttonLabel: "", buttonUrl: "" }];
       if (Array.isArray(t.steps) && t.steps.length > 0) {
-        return t.steps.map((s) => String(s || ""));
+        return t.steps.map(normalizeStepObj);
       }
       const raw = String(t.instructions || "").trim();
-      if (!raw) return [""];
-      if (raw.includes("\n\n")) {
-        return raw.split(/\n\s*\n/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim());
-      }
-      return raw.split("\n").map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
+      if (!raw) return [{ text: "", buttonLabel: "", buttonUrl: "" }];
+      const blocks = raw.includes("\n\n")
+        ? raw.split(/\n\s*\n/).map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean)
+        : raw.split("\n").map((s) => s.replace(/^\d+[\.\)]\s*/, "").trim()).filter(Boolean);
+      return blocks.length ? blocks.map((txt) => ({ text: txt, buttonLabel: "", buttonUrl: "" })) : [{ text: "", buttonLabel: "", buttonUrl: "" }];
     }
 
     window.openTaskModal = function (taskId) {
@@ -1743,13 +1758,20 @@
     };
 
     window.addDraftStep = function () {
-      ui.draftTaskSteps.push("");
+      ui.draftTaskSteps.push({ text: "", buttonLabel: "", buttonUrl: "" });
       renderDraftSteps();
     };
 
     window.updateDraftStep = function (idx, val) {
       if (ui.draftTaskSteps[idx] == null) return;
-      ui.draftTaskSteps[idx] = val;
+      ui.draftTaskSteps[idx] = normalizeStepObj(ui.draftTaskSteps[idx]);
+      ui.draftTaskSteps[idx].text = val;
+    };
+
+    window.updateDraftStepButton = function (idx, field, val) {
+      if (ui.draftTaskSteps[idx] == null) return;
+      ui.draftTaskSteps[idx] = normalizeStepObj(ui.draftTaskSteps[idx]);
+      ui.draftTaskSteps[idx][field] = val;
     };
 
     window.moveDraftStep = function (idx, dir) {
@@ -1763,7 +1785,7 @@
 
     window.removeDraftStep = function (idx) {
       if (ui.draftTaskSteps.length <= 1) {
-        ui.draftTaskSteps[0] = "";
+        ui.draftTaskSteps[0] = { text: "", buttonLabel: "", buttonUrl: "" };
       } else {
         ui.draftTaskSteps.splice(idx, 1);
       }
@@ -1773,9 +1795,11 @@
     function renderDraftSteps() {
       const wrap = $("task-steps-editor");
       if (!wrap) return;
-      if (!ui.draftTaskSteps.length) ui.draftTaskSteps = [""];
-      wrap.innerHTML = ui.draftTaskSteps.map((stepText, idx) => `
-        <div class="p-3 rounded-xl bg-[#121826] border border-slate-700/80 space-y-2">
+      if (!ui.draftTaskSteps.length) ui.draftTaskSteps = [{ text: "", buttonLabel: "", buttonUrl: "" }];
+      wrap.innerHTML = ui.draftTaskSteps.map((rawStep, idx) => {
+        const st = normalizeStepObj(rawStep);
+        return `
+        <div class="p-3 rounded-xl bg-[#121826] border border-slate-700/80 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-black text-violet-400">Step #${idx + 1} (Supports multiple lines)</span>
             <div class="flex items-center gap-1">
@@ -1785,9 +1809,22 @@
             </div>
           </div>
           <textarea rows="3" oninput="updateDraftStep(${idx}, this.value)" placeholder="Write one or more lines for Step ${idx + 1}..."
-            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed">${esc(stepText)}</textarea>
+            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white leading-relaxed">${esc(st.text)}</textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 block mb-1">Optional Step URL (shows button on User App)</label>
+              <input type="url" value="${esc(st.buttonUrl)}" oninput="updateDraftStepButton(${idx}, 'buttonUrl', this.value)" placeholder="https://..."
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 block mb-1">Custom Button Name</label>
+              <input type="text" value="${esc(st.buttonLabel)}" oninput="updateDraftStepButton(${idx}, 'buttonLabel', this.value)" placeholder="e.g. Open Link / Apply Now"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+          </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     window.handleTaskLogoFile = function (input) {
@@ -1964,8 +2001,17 @@
         });
       }
 
-      const cleanedSteps = ui.draftTaskSteps.map((s) => String(s || "").trim()).filter(Boolean);
-      const joinedInstructions = cleanedSteps.map((s, idx) => `${idx + 1}. ${s}`).join("\n\n");
+      const cleanedSteps = ui.draftTaskSteps
+        .map(normalizeStepObj)
+        .map((s) => ({
+          text: s.text.trim(),
+          buttonLabel: s.buttonLabel.trim(),
+          buttonUrl: s.buttonUrl.trim()
+        }))
+        .filter((s) => s.text || s.buttonUrl);
+      const joinedInstructions = cleanedSteps
+        .map((s, idx) => `${idx + 1}. ${s.text || (s.buttonLabel || "Open Step Link")}`)
+        .join("\n\n");
 
       const offerType = $("tf-type").value;
       const rewardAmount = Number($("tf-reward").value) || 0;
