@@ -369,10 +369,10 @@
           welcomeSpinnerColor: "#6ee7b7"
         },
         sections: [
-          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Zero Balance", "Demat"] },
-          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: ["UPI Cashback", "Shopping"] },
-          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: ["Instant Refer", "Apps"] },
-          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: ["Free Coins", "Vouchers"] }
+          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Savings Ac", "Demat Ac", "Loans", "Credit Cards"] },
+          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: ["UPI", "Loots Cashback", "Other"] },
+          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: ["Instant Refer", "Apps", "Tasks"] },
+          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: ["Coins", "Rewards", "Other", "Vouchers"] }
         ],
         banners: [
           {
@@ -1477,6 +1477,34 @@
           `).join("")}
         </div>
 
+        <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-tags text-violet-400"></i> Category Sections
+              </h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">Type a custom category (e.g. Banks &amp; Finance, Refer &amp; Earn) and tap Add or Delete</p>
+            </div>
+            <span class="text-[10px] font-bold text-slate-400">${db.sections.length} categories</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="quick-cat-input" type="text" placeholder="Type new category name..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); addQuickCategoryFromTasksTab();}"
+              class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
+            <button type="button" onclick="addQuickCategoryFromTasksTab()" class="px-4 py-2 rounded-xl violet-grad text-white text-xs font-extrabold shrink-0">+ Add</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${db.sections.map((s, idx) => `
+              <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                <span>${esc(s.name)}</span>
+                <button type="button" onclick="deleteSection(${idx})" title="Delete ${esc(s.name)}" class="text-rose-400 hover:text-rose-300 transition">
+                  <i class="fa-solid fa-trash text-[10px]"></i>
+                </button>
+              </span>
+            `).join("")}
+          </div>
+        </div>
+
         <div id="tasks-list-wrap" class="space-y-3">
           ${buildTasksListHtml()}
         </div>
@@ -1599,6 +1627,12 @@
             <select id="tf-section" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
               ${db.sections.map((s) => `<option value="${esc(s.id)}" ${t && t.sectionId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
             </select>
+            <div class="mt-1.5 flex gap-1.5">
+              <input id="tf-new-cat-input" type="text" placeholder="Type new category..."
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); addQuickCategoryFromTaskModal();}"
+                class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
+              <button type="button" onclick="addQuickCategoryFromTaskModal()" class="px-2.5 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold shrink-0">+ Add</button>
+            </div>
           </div>
           <div>
             <label class="text-[11px] font-bold text-slate-400">Sub-Section</label>
@@ -3010,10 +3044,22 @@
         `;
       } else if (ui.brandingSubTab === "sections") {
         body = `
-          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-2">
-            <input id="new-sec-name" placeholder="New Section Name (e.g. Gaming)" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-            <input id="new-sec-subs" placeholder="Sub-sections (comma separated)" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-            <button onclick="addSection()" class="px-4 py-2 rounded-xl violet-grad text-white text-xs font-extrabold shrink-0">Add Section</button>
+          <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-violet-400"></i> Add Custom Category Section
+              </div>
+              <span class="text-[10px] font-bold text-slate-400">Type with keyboard &amp; press Enter or Add</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="new-sec-name" type="text" placeholder="Type category (e.g. Banks & Finance, Refer & Earn, UPI Offers)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); addSection();}"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <input id="new-sec-subs" type="text" placeholder="Sub-sections (optional, comma separated)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); addSection();}"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <button type="button" onclick="addSection()" class="px-4 py-2.5 rounded-xl violet-grad text-white text-xs font-extrabold shrink-0">+ Add Category</button>
+            </div>
           </div>
           <div class="space-y-2.5">
             ${db.sections.map((s, idx) => `
@@ -3212,6 +3258,39 @@
       db.sections.push({ id: "sec_" + Date.now(), name, visible: true, subsections: subs });
       await saveConfigToFirestore();
       showToast("Section added");
+    };
+
+    window.addQuickCategoryFromTasksTab = async function () {
+      const inp = $("quick-cat-input");
+      if (!inp) return;
+      const name = inp.value.trim();
+      if (!name) { showToast("Please type a category name", "error"); return; }
+      const slug = "sec_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + Date.now().toString(36);
+      db.sections.push({ id: slug, name, visible: true, subsections: [] });
+      inp.value = "";
+      await saveConfigToFirestore();
+      showToast(`Category "${name}" added`);
+      if (ui.tab === "tasks") renderCurrentTab();
+    };
+
+    window.addQuickCategoryFromTaskModal = async function () {
+      const inp = $("tf-new-cat-input");
+      const sel = $("tf-section");
+      if (!inp) return;
+      const name = inp.value.trim();
+      if (!name) { showToast("Please type a category name", "error"); return; }
+      const slug = "sec_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + Date.now().toString(36);
+      db.sections.push({ id: slug, name, visible: true, subsections: [] });
+      inp.value = "";
+      if (sel) {
+        const opt = document.createElement("option");
+        opt.value = slug;
+        opt.textContent = name;
+        opt.selected = true;
+        sel.appendChild(opt);
+      }
+      await saveConfigToFirestore();
+      showToast(`Category "${name}" added & selected`);
     };
 
     window.moveSection = async function (idx, dir) {
