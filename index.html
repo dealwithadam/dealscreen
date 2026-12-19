@@ -1209,7 +1209,8 @@
 
         startFirestoreListeners();
         renderNav();
-        renderCurrentTab();
+        const modalOpen = !$("modal-backdrop")?.classList.contains("hidden");
+        if (!modalOpen && ui.tab !== "tasks") renderCurrentTab();
       } catch (err) {
         console.error("Admin authorization check failed:", err);
         await signOut(auth);
@@ -1314,7 +1315,8 @@
         list.sort((a, b) => ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || ((b.createdAt || 0) - (a.createdAt || 0)));
         db.tasks = list;
         renderNav();
-        if (ui.tab === "dashboard" || ui.tab === "tasks") renderCurrentTab();
+        const modalOpen = !$("modal-backdrop")?.classList.contains("hidden");
+        if (!modalOpen && (ui.tab === "dashboard" || ui.tab === "tasks")) renderCurrentTab();
       }, (err) => {
         console.error("tasks listener error:", err);
       }));
@@ -1954,7 +1956,7 @@
               <div class="text-[10px] text-slate-400">Optional — only shown to users when enabled here by Admin</div>
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
-              <input id="tf-withdraw-enabled" type="checkbox" class="sr-only toggle-checkbox toggle-emerald" ${!t || t.withdrawalEnabled ? "checked" : ""} />
+              <input id="tf-withdraw-enabled" type="checkbox" class="sr-only toggle-checkbox toggle-emerald" ${t && t.withdrawalEnabled ? "checked" : ""} />
               <div class="toggle-label w-11 h-6 bg-slate-700 rounded-full transition relative">
                 <div class="toggle-dot w-4 h-4 bg-white rounded-full absolute top-1 left-1 transition-transform"></div>
               </div>
@@ -1998,7 +2000,14 @@
           </div>
           <div>
             <label class="text-[11px] font-bold text-slate-400">Sub-Section</label>
-            <input id="tf-sub" value="${esc(t ? t.subsection : "")}" placeholder="e.g. Zero Balance" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            <select id="tf-sub" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+              <option value="">-- None / Select --</option>
+              ${(db.sections.find(s => s.id === (t ? t.sectionId : (db.sections[0] && db.sections[0].id)))?.subsections || []).map(sub => `<option value="${esc(sub)}" ${t && t.subsection === sub ? "selected" : ""}>${esc(sub)}</option>`).join("")}
+            </select>
+            <div class="mt-1.5 flex gap-1.5">
+              <input id="tf-new-sub-input" type="text" placeholder="Add new sub-section..." class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
+              <button type="button" onclick="addQuickSubFromTaskModal()" class="px-2.5 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold shrink-0">+ Save</button>
+            </div>
           </div>
 
           <div>
@@ -2034,6 +2043,13 @@
             <select id="tf-grad" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
               ${GRADIENT_PRESETS.map((g) => `<option value="${g.id}" ${t && t.bannerGradient === g.id ? "selected" : ""}>${g.label}</option>`).join("")}
             </select>
+          </div>
+          <div class="sm:col-span-2 space-y-1.5">
+            <label class="text-[11px] font-bold text-slate-400">Fallback Banner Text (shown if no banner photo)</label>
+            ${renderLetterEditorBar("tf-fallback-text", null)}
+            <textarea id="tf-fallback-text" rows="2" oninput="updateBannerFallbackPreview()" placeholder="Type banner text (supports **bold**, `mono`, ||spoiler||, > quote)..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(t ? (t.bannerFallbackText || "") : "")}</textarea>
+            <div class="text-[10px] font-bold text-violet-400">Live Home Banner Preview</div>
+            <div id="tf-fallback-preview" class="w-full h-28 rounded-2xl flex items-center justify-center px-5 text-center text-white font-black text-sm" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)">Preview text</div>
           </div>
           <div>
             <label class="text-[11px] font-bold text-slate-400">Max Proof Attempts</label>
@@ -2185,11 +2201,11 @@
       input.value = "";
       openGalleryCropEditor(file, {
         title: "Task Card Banner Frame",
-        caption: "Matches User App offer card banner (wide)",
+        caption: "Exact User App home offer banner (640×270)",
         frameW: 320,
-        frameH: 111,
+        frameH: 135,
         outW: 640,
-        outH: 222,
+        outH: 270,
         radius: "20px"
       }, function (dataUrl) {
         ui.draftTaskBanner = dataUrl;
@@ -2361,7 +2377,9 @@
       const payload = {
         id: taskId,
         title: title,
-        sourceName: ($("tf-source").value || "").trim() || "DealScreen",
+        sourceName: ($("tf-source").value || "").trim(),
+        bannerFallbackText: ($("tf-fallback-text") ? $("tf-fallback-text").value : "").trim(),
+        updatedAt: Math.floor(Date.now() / 1000),
         offerType: offerType,
         isPaid: offerType === "paid",
         rewardAmount: rewardAmount,
@@ -3674,6 +3692,26 @@
       await saveConfigToFirestore();
       showToast(`Category "${name}" added`);
       if (ui.tab === "tasks") renderCurrentTab();
+    };
+
+    window.addQuickSubFromTaskModal = async function () {
+      const inp = $("tf-new-sub-input");
+      const secId = $("tf-section")?.value;
+      const subSel = $("tf-sub");
+      const name = (inp?.value || "").trim();
+      if (!name || !secId) return;
+      const sec = db.sections.find((s) => s.id === secId);
+      if (!sec) return;
+      if (!Array.isArray(sec.subsections)) sec.subsections = [];
+      if (!sec.subsections.includes(name)) sec.subsections.push(name);
+      inp.value = "";
+      if (subSel) {
+        const opt = document.createElement("option");
+        opt.value = name; opt.textContent = name; opt.selected = true;
+        subSel.appendChild(opt);
+      }
+      await saveConfigToFirestore();
+      showToast(`Sub-section "${name}" saved`);
     };
 
     window.addQuickCategoryFromTaskModal = async function () {
