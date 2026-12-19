@@ -2047,7 +2047,7 @@
           <div class="sm:col-span-2 space-y-1.5">
             <label class="text-[11px] font-bold text-slate-400">Fallback Banner Text (shown if no banner photo)</label>
             ${renderLetterEditorBar("tf-fallback-text", null)}
-            <textarea id="tf-fallback-text" rows="2" oninput="updateBannerFallbackPreview()" placeholder="Type banner text (supports **bold**, `mono`, ||spoiler||, > quote)..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(t ? (t.bannerFallbackText || "") : "")}</textarea>
+            <textarea id="tf-fallback-text" rows="2" oninput="updateBannerFallbackPreview()" placeholder="Type banner text (supports **bold**, ||spoiler||, > quote)..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(t ? (t.bannerFallbackText || "") : "")}</textarea>
             <div class="text-[10px] font-bold text-violet-400">Live Home Banner Preview</div>
             <div id="tf-fallback-preview" class="w-full h-28 rounded-2xl flex items-center justify-center px-5 text-center text-white font-black text-sm" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)">Preview text</div>
           </div>
