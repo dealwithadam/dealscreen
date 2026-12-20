@@ -204,7 +204,7 @@
     </div>
 
     <!-- Mobile Bottom Navigation -->
-    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-2 py-1.5 grid grid-cols-8 gap-1"></nav>
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-2 py-1.5 grid grid-cols-9 gap-1"></nav>
   </div>
 
   <!-- ==================== MODAL CONTAINER ==================== -->
@@ -355,7 +355,8 @@
       { id: "bot_messages", label: "Bot Messages", short: "Bot", icon: "fa-paper-plane", sub: "Task alerts, specific users & broadcasts" },
       { id: "branding", label: "Brand & Layout", short: "Brand", icon: "fa-palette", sub: "Logos, banners, sections & legal" },
       { id: "users", label: "Users", short: "Users", icon: "fa-users", sub: "Block, unblock & balance controls" },
-      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & security" }
+      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & security" },
+      { id: "scanner", label: "Offer Scanner", short: "Scanner", icon: "fa-radar", sub: "Telegram offer detection & admin review" }
     ];
 
     const GRADIENT_PRESETS = [
@@ -1532,6 +1533,7 @@
       else if (ui.tab === "branding") renderBranding(main);
       else if (ui.tab === "users") renderUsers(main);
       else if (ui.tab === "settings") renderSettings(main);
+      else if (ui.tab === "scanner") renderDealScreenScanner(main);
     }
 
     window.openApprovalsShortcut = function (subTab) {
@@ -1644,6 +1646,125 @@
     window.toggleExpandUser = function (docId) {
       ui.expandedUserId = ui.expandedUserId === docId ? null : docId;
       renderCurrentTab();
+    };
+
+    // DealScreen Offer Scanner API integration. Secrets remain in Cloudflare Worker.
+    const DEALSCREEN_SCANNER_API = "https://dealscreen-scanner-api.techyrewardstechnical.workers.dev";
+    let scannerCache = { channels: [], offers: [], logs: [], settings: {}, rules: {} };
+
+    async function scannerRequest(path, options = {}) {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Please sign in again.");
+      const idToken = await user.getIdToken();
+      const res = await fetch(`${DEALSCREEN_SCANNER_API}${path}`, {
+        ...options,
+        headers: {
+          "Authorization": `Bearer ${idToken}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Scanner API error (${res.status})`);
+      return data;
+    }
+
+    async function loadScannerData() {
+      const [channels, offers, logs, settings, rules] = await Promise.all([
+        scannerRequest("/api/channels"),
+        scannerRequest("/api/offers"),
+        scannerRequest("/api/logs"),
+        scannerRequest("/api/settings"),
+        scannerRequest("/api/rules")
+      ]);
+      scannerCache = { channels, offers, logs, settings, rules };
+      return scannerCache;
+    }
+
+    function renderDealScreenScanner(el) {
+      el.innerHTML = `
+        <div class="space-y-4 animate-fade">
+          <div class="rounded-2xl border border-violet-500/25 bg-violet-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div><div class="text-sm font-black text-white">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-400 mt-1">Manage channels, review detected offers and request scans.</div></div>
+            <div class="flex gap-2"><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
+          </div>
+          <div id="scanner-api-error" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300"></div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="scanner-kpis">
+            ${["Channels","Enabled","Pending review","Recent logs"].map(x=>`<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3"><div class="text-[10px] text-slate-500">${x}</div><div class="text-xl font-black text-white mt-1">—</div></div>`).join("")}
+          </div>
+          <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Telegram channels</div><button onclick="addDealScreenScannerChannel()" class="px-3 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Add channel</button></div>
+            <div id="scanner-channels-list" class="space-y-2"><div class="text-xs text-slate-500">Loading channels…</div></div>
+          </section>
+          <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Detected offers</div><div class="text-[10px] text-slate-500">Approval stays manual</div></div>
+            <div id="scanner-offers-list" class="space-y-3"><div class="text-xs text-slate-500">Loading offers…</div></div>
+          </section>
+          <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+            <div class="text-sm font-black text-white mb-3">Scanner settings</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-xs text-slate-400">Scan interval (minutes)<input id="scanner-interval" type="number" min="5" max="1440" class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" value="${Number(scannerCache.settings.scanIntervalMinutes)||5}"></label>
+              <div class="flex items-center justify-between rounded-xl border border-slate-800 p-3"><div><div class="text-xs font-bold text-white">Scanner enabled</div><div class="text-[10px] text-slate-500">Allows scheduled scanning</div></div><input id="scanner-enabled" type="checkbox" ${scannerCache.settings.enabled ? "checked" : ""}></div>
+            </div>
+            <button onclick="saveDealScreenScannerSettings()" class="mt-3 px-4 py-2 rounded-xl violet-grad text-xs font-bold text-white">Save settings</button>
+          </section>
+          <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4"><div class="text-sm font-black text-white mb-2">Recent scan logs</div><div id="scanner-logs-list" class="space-y-2 text-xs text-slate-400">Loading logs…</div></section>
+        </div>`;
+      refreshDealScreenScanner();
+    }
+
+    window.refreshDealScreenScanner = async function () {
+      const errBox = $("scanner-api-error");
+      try {
+        const d = await loadScannerData();
+        if (errBox) errBox.classList.add("hidden");
+        const kpis = $("scanner-kpis");
+        if (kpis) {
+          const vals = [d.channels.length, d.channels.filter(x=>x.enabled).length, d.offers.filter(x=>x.status==="review").length, d.logs.length];
+          kpis.innerHTML = ["Channels","Enabled","Pending review","Recent logs"].map((x,i)=>`<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3"><div class="text-[10px] text-slate-500">${x}</div><div class="text-xl font-black text-white mt-1">${vals[i]}</div></div>`).join("");
+        }
+        const channels = $("scanner-channels-list");
+        if (channels) channels.innerHTML = d.channels.length ? d.channels.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="min-w-0"><div class="text-xs font-bold text-white">${esc(c.name||"Unnamed channel")}</div><div class="text-[10px] text-slate-500">${esc(c.username ? "@"+c.username : c.channelId || "No Telegram ID")} ${c.isPrivate?"• Private":""}</div></div><div class="flex items-center gap-2"><button onclick="toggleDealScreenChannel('${esc(c.id)}',${!c.enabled})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold ${c.enabled?"bg-emerald-500/15 text-emerald-300":"bg-slate-800 text-slate-300"}">${c.enabled?"Enabled":"Paused"}</button><button onclick="deleteDealScreenChannel('${esc(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 text-[10px] font-bold">Remove</button></div></div>`).join("") : `<div class="text-xs text-slate-500">No channels added.</div>`;
+        const offers = $("scanner-offers-list");
+        if (offers) offers.innerHTML = d.offers.length ? d.offers.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,50).map(o=>`<article class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-black text-white">${esc(o.title||o.sourceChannel||"Detected Telegram post")}</div><span class="rounded-full px-2 py-1 text-[9px] font-black ${o.status==="review"?"bg-amber-500/15 text-amber-300":o.status==="approved"?"bg-emerald-500/15 text-emerald-300":"bg-rose-500/15 text-rose-300"}">${esc(o.status||"unknown")}</span></div><div class="text-[10px] text-slate-500 mt-1">${esc(o.sourceChannel||"Unknown source")} • Message ${esc(o.messageId||"—")}</div><p class="text-xs text-slate-300 mt-2 whitespace-pre-wrap break-words">${esc((o.messageText||o.description||"").slice(0,500))}</p>${Array.isArray(o.warnings)&&o.warnings.length?`<div class="mt-2 text-[10px] text-rose-300">Warnings: ${esc(o.warnings.join(", "))}</div>`:""}${o.sourcePostUrl?`<a href="${esc(o.sourcePostUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[10px] text-cyan-300 underline">Open source post</a>`:""}${o.status==="review"?`<div class="flex gap-2 mt-3"><button onclick="reviewDealScreenOffer('${esc(o.id)}','approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Approve</button><button onclick="reviewDealScreenOffer('${esc(o.id)}','reject')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Reject</button></div>`:""}</article>`).join("") : `<div class="text-xs text-slate-500">No offers found.</div>`;
+        const logs = $("scanner-logs-list");
+        if (logs) logs.innerHTML = d.logs.length ? d.logs.slice(0,12).map(x=>`<div class="border-b border-slate-800/70 py-2"><span class="text-slate-300">${esc(x.message||x.event||x.status||"Scanner event")}</span><span class="block text-[10px] text-slate-600 mt-1">${esc(x.createdAt||x.timestamp||"")}</span></div>`).join("") : "No logs yet.";
+        if ($("scanner-interval")) $("scanner-interval").value = Number(d.settings.scanIntervalMinutes)||5;
+        if ($("scanner-enabled")) $("scanner-enabled").checked = !!d.settings.enabled;
+      } catch (e) {
+        if (errBox) { errBox.textContent = e.message; errBox.classList.remove("hidden"); }
+        const channels = $("scanner-channels-list"); if (channels) channels.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
+      }
+    };
+
+    window.addDealScreenScannerChannel = async function () {
+      const name = prompt("Channel name:"); if (!name || !name.trim()) return;
+      const channelId = prompt("Telegram channel ID (required for private channels; otherwise leave blank):") || "";
+      const username = prompt("Public channel username (without @; leave blank for private channels):") || "";
+      const isPrivate = !username.trim();
+      try { await scannerRequest("/api/channels", { method:"POST", body:JSON.stringify({name:name.trim(),channelId:channelId.trim(),username:username.trim().replace(/^@/,""),isPrivate}) }); showToast("Channel added"); await refreshDealScreenScanner(); }
+      catch(e) { showToast(e.message,"error"); }
+    };
+    window.toggleDealScreenChannel = async function(id, enabled) {
+      try { await scannerRequest(`/api/channels/${encodeURIComponent(id)}`,{method:"PATCH",body:JSON.stringify({enabled})}); showToast("Channel updated"); await refreshDealScreenScanner(); } catch(e){showToast(e.message,"error");}
+    };
+    window.deleteDealScreenChannel = async function(id) {
+      if(!confirm("Remove this channel from the scanner?")) return;
+      try { await scannerRequest(`/api/channels/${encodeURIComponent(id)}`,{method:"DELETE"}); showToast("Channel removed"); await refreshDealScreenScanner(); } catch(e){showToast(e.message,"error");}
+    };
+    window.reviewDealScreenOffer = async function(id, action) {
+      try { await scannerRequest(`/api/offers/${encodeURIComponent(id)}/${action}`,{method:"POST",body:"{}"}); showToast(action==="approve"?"Offer approved for manual task creation":"Offer rejected"); await refreshDealScreenScanner(); }
+      catch(e){showToast(e.message,"error");}
+    };
+    window.runDealScreenScan = async function() {
+      try { await scannerRequest("/api/scan",{method:"POST",body:"{}"}); showToast("Scan workflow requested"); }
+      catch(e){showToast(e.message,"error");}
+    };
+    window.saveDealScreenScannerSettings = async function() {
+      const interval = Number($("scanner-interval")?.value||5);
+      if(!Number.isFinite(interval)||interval<5||interval>1440){showToast("Interval must be between 5 and 1440 minutes","error");return;}
+      try { await scannerRequest("/api/settings",{method:"PATCH",body:JSON.stringify({enabled:!!$("scanner-enabled")?.checked,scanIntervalMinutes:interval})}); showToast("Scanner settings saved"); await refreshDealScreenScanner(); }
+      catch(e){showToast(e.message,"error");}
     };
 
     function renderDashboard(el) {
