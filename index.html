@@ -191,13 +191,6 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 id="page-title" class="text-sm sm:text-base font-black text-white truncate">Dashboard</h2>
-              <button id="header-scanner-open" onclick="openDealScreenScannerPage()" title="Open Offer Scanner" class="hidden absolute left-1/2 -translate-x-1/2 shrink-0 px-2.5 py-1.5 rounded-lg violet-grad text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5 shadow-md shadow-violet-950/30">
-    <i class="fa-solid fa-radar"></i><span>Scanner</span>
-</button>
-
-<button id="header-scanner-exit" onclick="exitDealScreenScannerPage()" title="Exit scanner" class="hidden absolute left-1/2 -translate-x-1/2 shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5">
-    <i class="fa-solid fa-arrow-left"></i><span>Exit</span>
-</button>
               <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live
               </span>
@@ -207,6 +200,12 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <button id="header-scanner-open" onclick="openDealScreenScannerPage()" title="Open Offer Scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg violet-grad text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5 shadow-md shadow-violet-950/30">
+            <i class="fa-solid fa-radar"></i><span>Scanner</span>
+          </button>
+          <button id="header-scanner-exit" onclick="exitDealScreenScannerPage()" title="Exit scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left"></i><span>Exit</span>
+          </button>
           <span id="header-maint-pill" class="hidden px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-extrabold">
             <i class="fa-solid fa-wrench mr-1"></i>Maintenance
           </span>
@@ -225,7 +224,7 @@
     </div>
 
     <!-- Mobile Bottom Navigation -->
-    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-2 py-1.5 grid grid-cols-9 gap-1"></nav>
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dark border-t border-slate-800/90 px-1 py-1.5 grid grid-cols-8 gap-0"></nav>
   </div>
 
   <!-- ==================== MODAL CONTAINER ==================== -->
@@ -1552,7 +1551,7 @@
 
       if (mob) {
         mob.innerHTML = NAV_ITEMS.map((n) => `
-          <button onclick="switchTab('${n.id}')" class="relative py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition ${ui.tab === n.id ? "text-violet-400 bg-violet-500/10" : "text-slate-400"}">
+          <button onclick="switchTab('${n.id}')" class="relative w-full min-w-0 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition ${ui.tab === n.id ? "text-violet-400 bg-violet-500/10" : "text-slate-400"}">
             <i class="fa-solid ${n.icon} text-sm"></i>
             <span class="text-[10px] font-bold leading-none">${n.short}</span>
             ${n.id === "approvals" && paidBadge > 0 ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500"></span>` : ""}
