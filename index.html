@@ -2080,12 +2080,32 @@
   showToast("Offer details imported. Review before saving.");
 };
     
-    window.saveDealScreenScannerSettings = async function() {
-      const interval = Number($("scanner-interval")?.value||5);
-      if(!Number.isFinite(interval)||interval<5||interval>1440){showToast("Interval must be between 5 and 1440 minutes","error");return;}
-      try { await scannerRequest("/api/settings",{method:"PATCH",body:JSON.stringify({enabled:!!$("scanner-enabled")?.checked,scanIntervalMinutes:interval})}); showToast("Scanner settings saved"); await refreshDealScreenScanner(); }
-      catch(e){showToast(e.message,"error");}
+      window.saveDealScreenScannerSettings = async function () {
+      const tg = Number($("scanner-interval-tg")?.value || 5);
+      const yt = Number($("scanner-interval-yt")?.value || 60);
+      const gg = Number($("scanner-interval-gg")?.value || 30);
+      if ([tg, yt, gg].some(v => !Number.isFinite(v) || v < 5 || v > 1440)) {
+        showToast("All intervals must be between 5 and 1440 minutes", "error");
+        return;
+      }
+      try {
+        await scannerRequest("/api/settings", {
+          method: "PATCH",
+          body: JSON.stringify({
+            enabled: !!$("scanner-enabled")?.checked,
+            scanIntervalMinutes: tg,
+            telegramIntervalMinutes: tg,
+            youtubeIntervalMinutes: yt,
+            googleIntervalMinutes: gg
+          })
+        });
+        showToast("Scanner settings saved");
+        await refreshDealScreenScanner();
+      } catch (e) {
+        showToast(e.message, "error");
+      }
     };
+    
 
     function renderDashboard(el) {
       const totalUsers = db.users.length;
