@@ -15,6 +15,12 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <script>
+    // Apply the saved theme before the page paints to avoid a dark-to-white flash.
+    try {
+      const savedAdminTheme = localStorage.getItem("dealscreen_admin_theme") || "dark";
+      document.documentElement.classList.toggle("light-mode", savedAdminTheme === "light");
+      document.documentElement.classList.toggle("dark", savedAdminTheme !== "light");
+    } catch (e) {}
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -91,6 +97,14 @@
     html.light-mode select { color: #0f172a !important; }
     html.light-mode #toast { background-color: #0f172a !important; color: #ffffff !important; }
     html.light-mode #toast span { color: #ffffff !important; }
+  /* Offer Scanner opens as a dedicated full-screen workspace. */
+    #admin-shell.scanner-fullscreen { display: flex !important; flex-direction: column; min-height: 100dvh; height: 100dvh; overflow: hidden; }
+    #admin-shell.scanner-fullscreen #desktop-sidebar,
+    #admin-shell.scanner-fullscreen #mobile-nav { display: none !important; }
+    #admin-shell.scanner-fullscreen > .flex-1 { min-height: 100dvh; height: 100dvh; padding: 0 !important; overflow: auto; }
+    #admin-shell.scanner-fullscreen header { position: sticky; top: 0; }
+    #admin-shell.scanner-fullscreen #main-content { max-width: none; width: 100%; padding-bottom: 1rem; }
+
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-violet-600/40 selection:text-white">
@@ -177,6 +191,12 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 id="page-title" class="text-sm sm:text-base font-black text-white truncate">Dashboard</h2>
+              <button id="header-scanner-open" onclick="openDealScreenScannerPage()" title="Open Offer Scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg violet-grad text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5 shadow-md shadow-violet-950/30">
+                <i class="fa-solid fa-radar"></i><span>Scanner</span>
+              </button>
+              <button id="header-scanner-exit" onclick="exitDealScreenScannerPage()" title="Exit scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5">
+                <i class="fa-solid fa-arrow-left"></i><span>Exit</span>
+              </button>
               <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live
               </span>
@@ -355,8 +375,7 @@
       { id: "bot_messages", label: "Bot Messages", short: "Bot", icon: "fa-paper-plane", sub: "Task alerts, specific users & broadcasts" },
       { id: "branding", label: "Brand & Layout", short: "Brand", icon: "fa-palette", sub: "Logos, banners, sections & legal" },
       { id: "users", label: "Users", short: "Users", icon: "fa-users", sub: "Block, unblock & balance controls" },
-      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & security" },
-      { id: "scanner", label: "Offer Scanner", short: "Scanner", icon: "fa-radar", sub: "Telegram offer detection & admin review" }
+      { id: "settings", label: "Settings", short: "Config", icon: "fa-gear", sub: "Telegram, alerts & security" }
     ];
 
     const GRADIENT_PRESETS = [
@@ -591,37 +610,69 @@
       const box = $("crop-frame-box");
       if (!box || box.dataset.cropBound === "1") return;
       box.dataset.cropBound = "1";
+      box.style.touchAction = "none";
+      const pointers = new Map();
+      let pinchStartDistance = 0;
+      let pinchStartScale = 1;
+      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const point = (e) => ({ x: e.clientX, y: e.clientY });
 
-      const startDrag = (x, y) => {
+      box.addEventListener("pointerdown", (e) => {
         if (!cropState.active) return;
-        cropState.dragging = true;
-        cropState.lastX = x;
-        cropState.lastY = y;
+        e.preventDefault();
+        box.setPointerCapture?.(e.pointerId);
+        pointers.set(e.pointerId, point(e));
+        if (pointers.size === 1) {
+          cropState.dragging = true;
+          cropState.lastX = e.clientX;
+          cropState.lastY = e.clientY;
+        } else if (pointers.size === 2) {
+          const pts = [...pointers.values()];
+          pinchStartDistance = distance(pts[0], pts[1]);
+          pinchStartScale = cropState.scale;
+          cropState.dragging = false;
+        }
+      });
+      box.addEventListener("pointermove", (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        e.preventDefault();
+        pointers.set(e.pointerId, point(e));
+        if (pointers.size >= 2) {
+          const pts = [...pointers.values()];
+          const d = distance(pts[0], pts[1]);
+          if (pinchStartDistance > 0) {
+            cropState.stretch = false;
+            cropState.scale = Math.max(0.4, Math.min(3, pinchStartScale * d / pinchStartDistance));
+            renderCropTransform();
+          }
+        } else if (cropState.dragging) {
+          cropState.panX += e.clientX - cropState.lastX;
+          cropState.panY += e.clientY - cropState.lastY;
+          cropState.lastX = e.clientX;
+          cropState.lastY = e.clientY;
+          renderCropTransform();
+        }
+      });
+      const endPointer = (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) pinchStartDistance = 0;
+        if (pointers.size === 0) cropState.dragging = false;
+        else if (pointers.size === 1) {
+          const remaining = [...pointers.values()][0];
+          cropState.dragging = true;
+          cropState.lastX = remaining.x;
+          cropState.lastY = remaining.y;
+        }
       };
-      const moveDrag = (x, y) => {
-        if (!cropState.dragging) return;
-        cropState.panX += (x - cropState.lastX);
-        cropState.panY += (y - cropState.lastY);
-        cropState.lastX = x;
-        cropState.lastY = y;
+      box.addEventListener("pointerup", endPointer);
+      box.addEventListener("pointercancel", endPointer);
+      box.addEventListener("lostpointercapture", endPointer);
+      box.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        cropState.stretch = false;
+        cropState.scale = Math.max(0.4, Math.min(3, cropState.scale * (e.deltaY < 0 ? 1.08 : 0.92)));
         renderCropTransform();
-      };
-      const endDrag = () => {
-        cropState.dragging = false;
-      };
-
-      box.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
-      window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
-      window.addEventListener("mouseup", endDrag);
-
-      box.addEventListener("touchstart", (e) => {
-        if (e.touches && e.touches.length) startDrag(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      box.addEventListener("touchmove", (e) => {
-        if (e.touches && e.touches.length) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      box.addEventListener("touchend", endDrag);
-      box.addEventListener("touchcancel", endDrag);
+      }, { passive: false });
     }
 
     window.cancelImageCropEditor = function () {
@@ -1509,10 +1560,18 @@
         `).join("");
       }
 
-      const cur = NAV_ITEMS.find((x) => x.id === ui.tab) || NAV_ITEMS[0];
+      const cur = NAV_ITEMS.find((x) => x.id === ui.tab) || (ui.tab === "scanner" ? { label: "Offer Scanner", sub: "Telegram offer detection & admin review" } : NAV_ITEMS[0]);
       $("page-title").textContent = cur.label;
       $("page-subtitle").textContent = cur.sub;
-      $("header-maint-pill").classList.toggle("hidden", !db.maintenance.enabled);
+      $("header-maint-pill").classList.toggle("hidden", !db.maintenance.enabled || ui.tab === "scanner");
+      const scannerOpen = $("header-scanner-open");
+      const scannerExit = $("header-scanner-exit");
+      if (scannerOpen) scannerOpen.classList.toggle("hidden", ui.tab !== "dashboard");
+      if (scannerOpen) scannerOpen.classList.toggle("inline-flex", ui.tab === "dashboard");
+      if (scannerExit) scannerExit.classList.toggle("hidden", ui.tab !== "scanner");
+      if (scannerExit) scannerExit.classList.toggle("inline-flex", ui.tab === "scanner");
+      const shell = $("admin-shell");
+      if (shell) shell.classList.toggle("scanner-fullscreen", ui.tab === "scanner");
     }
 
     window.switchTab = function (tabId) {
@@ -1520,6 +1579,14 @@
       renderNav();
       renderCurrentTab();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.openDealScreenScannerPage = function () {
+      switchTab("scanner");
+    };
+
+    window.exitDealScreenScannerPage = function () {
+      switchTab("dashboard");
     };
 
     function renderCurrentTab() {
@@ -2052,7 +2119,7 @@
                   ${t.trending ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-extrabold"><i class="fa-solid fa-fire mr-1"></i>Trending</span>` : ""}
                   ${t.offerType === "paid"
                     ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black">₹${t.rewardAmount} Paid</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-300 text-[10px] font-bold">Free</span>`}
+                    : ""}
                   ${t.withdrawalEnabled
                     ? `<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 text-[10px] font-extrabold"><i class="fa-solid fa-wallet mr-1"></i>Withdraw On</span>`
                     : ""}
@@ -2086,7 +2153,7 @@
     }
 
     function renderTasks(el) {
-      const filters = ["all", "paid", "free", "active", "paused"];
+      const filters = ["all", "paid", "active", "paused"];
 
       el.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
