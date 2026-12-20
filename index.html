@@ -1760,6 +1760,32 @@
       try { await scannerRequest("/api/scan",{method:"POST",body:"{}"}); showToast("Scan workflow requested"); }
       catch(e){showToast(e.message,"error");}
     };
+    window.importScannerOfferToTask = function (offer) {
+  if (!offer || offer.status !== "approved") {
+    showToast("Approve the offer before importing.", "error");
+    return;
+  }
+
+  openTaskModal(null);
+
+  const set = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.value = value ?? "";
+  };
+
+  set("tf-title", offer.title || "Review offer title");
+  set("tf-source", offer.sourceChannel || "Telegram");
+  set("tf-url", (offer.links || [])[0] || "");
+  set("tf-type", "free");
+  set("tf-reward", "0");
+
+  // Populate multi-line Steps editor (replaces old tf-inst)
+  ui.draftTaskSteps = [offer.messageText || ""];
+  renderDraftSteps();
+
+  showToast("Offer details imported. Review before saving.");
+};
+    
     window.saveDealScreenScannerSettings = async function() {
       const interval = Number($("scanner-interval")?.value||5);
       if(!Number.isFinite(interval)||interval<5||interval>1440){showToast("Interval must be between 5 and 1440 minutes","error");return;}
