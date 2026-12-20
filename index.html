@@ -1852,8 +1852,16 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Telegram channels</div><button onclick="addDealScreenScannerChannel()" class="px-3 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Add channel</button></div>
           <div id="scanner-channels-list" class="space-y-2"><div class="text-xs text-slate-500">Loading channels…</div></div>
         </section>
-        <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+         <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Detected offers</div><div class="text-[10px] text-slate-500">Approval stays manual</div></div>
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button onclick="setScannerSourceFilter('all')" data-src-btn="all" class="px-3 py-1.5 rounded-xl violet-grad text-white text-xs font-bold">All</button>
+            <button onclick="setScannerSourceFilter('telegram')" data-src-btn="telegram" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Telegram</button>
+            <button onclick="setScannerSourceFilter('youtube')" data-src-btn="youtube" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">YouTube</button>
+            <button onclick="setScannerSourceFilter('google_alert')" data-src-btn="google_alert" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Google</button>
+            <button onclick="setScannerSourceFilter('rss')" data-src-btn="rss" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Websites</button>
+          </div>
+          <input id="scanner-search-input" oninput="renderFilteredScannerOffers()" type="text" placeholder="Search offers by title, keyword, or channel..." class="w-full mb-3 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           <div id="scanner-offers-list" class="space-y-3"><div class="text-xs text-slate-500">Loading offers…</div></div>
         </section>
         <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
@@ -1911,8 +1919,7 @@
         }
         const channels = $("scanner-channels-list");
         if (channels) channels.innerHTML = d.channels.length ? d.channels.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="min-w-0"><div class="text-xs font-bold text-white">${esc(c.name||"Unnamed channel")}</div><div class="text-[10px] text-slate-500">${esc(c.username ? "@"+c.username : c.channelId || "No Telegram ID")} ${c.isPrivate?"• Private":""}</div></div><div class="flex items-center gap-2"><button onclick="toggleDealScreenChannel('${esc(c.id)}',${!c.enabled})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold ${c.enabled?"bg-emerald-500/15 text-emerald-300":"bg-slate-800 text-slate-300"}">${c.enabled?"Enabled":"Paused"}</button><button onclick="deleteDealScreenChannel('${esc(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 text-[10px] font-bold">Remove</button></div></div>`).join("") : `<div class="text-xs text-slate-500">No channels added.</div>`;
-        const offers = $("scanner-offers-list");
-        if (offers) offers.innerHTML = d.offers.length ? d.offers.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,50).map(o=>`<article class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-black text-white">${esc(o.title||o.sourceChannel||"Detected Telegram post")}</div><span class="rounded-full px-2 py-1 text-[9px] font-black ${o.status==="review"?"bg-amber-500/15 text-amber-300":o.status==="approved"?"bg-emerald-500/15 text-emerald-300":"bg-rose-500/15 text-rose-300"}">${esc(o.status||"unknown")}</span></div><div class="text-[10px] text-slate-500 mt-1">${esc(o.sourceChannel||"Unknown source")} • Message ${esc(o.messageId||"—")}</div><p class="text-xs text-slate-300 mt-2 whitespace-pre-wrap break-words">${esc((o.messageText||o.description||"").slice(0,500))}</p>${Array.isArray(o.warnings)&&o.warnings.length?`<div class="mt-2 text-[10px] text-rose-300">Warnings: ${esc(o.warnings.join(", "))}</div>`:""}${o.sourcePostUrl?`<a href="${esc(o.sourcePostUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[10px] text-cyan-300 underline">Open source post</a>`:""}${o.status==="review"?`<div class="flex gap-2 mt-3"><button onclick="reviewDealScreenOffer('${esc(o.id)}','approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Approve</button><button onclick="reviewDealScreenOffer('${esc(o.id)}','reject')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Reject</button></div>`:""}${o.status==="approved"?`<div class="flex gap-2 mt-3"><button onclick="window.importScannerOfferToTask(scannerCache.offers.find(x=>x.id==='${esc(o.id)}'))" class="px-3 py-1.5 rounded-lg violet-grad text-white text-[10px] font-bold">Import to Task</button></div>`:""}</article>`).join("") : `<div class="text-xs text-slate-500">No offers found.</div>`;
+        renderFilteredScannerOffers();
         const logs = $("scanner-logs-list");
         if (logs) logs.innerHTML = d.logs.length ? d.logs.slice(0,12).map(x=>`<div class="border-b border-slate-800/70 py-2"><span class="text-slate-300">${esc(x.message||x.event||x.status||"Scanner event")}</span><span class="block text-[10px] text-slate-600 mt-1">${esc(x.createdAt||x.timestamp||"")}</span></div>`).join("") : "No logs yet.";
         if ($("scanner-interval")) $("scanner-interval").value = Number(d.settings.scanIntervalMinutes)||5;
@@ -1922,7 +1929,104 @@
         const channels = $("scanner-channels-list"); if (channels) channels.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
       }
     };
-          
+       window.scannerSourceFilter = "all";
+
+    window.setScannerSourceFilter = function (src) {
+      window.scannerSourceFilter = src;
+      document.querySelectorAll("[data-src-btn]").forEach((btn) => {
+        const active = btn.dataset.srcBtn === src;
+        btn.className = active
+          ? "px-3 py-1.5 rounded-xl violet-grad text-white text-xs font-bold"
+          : "px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold";
+      });
+      renderFilteredScannerOffers();
+    };
+
+    function detectOfferPlatform(offer) {
+      const ch = String(offer.sourceChannel || "").toUpperCase();
+      if (ch.startsWith("[YOUTUBE]")) return "youtube";
+      if (ch.startsWith("[GOOGLE_ALERT]")) return "google_alert";
+      if (ch.startsWith("[RSS]")) return "rss";
+      return "telegram";
+    }
+
+    window.renderFilteredScannerOffers = function () {
+      const wrap = $("scanner-offers-list");
+      if (!wrap) return;
+
+      const q = ($("scanner-search-input")?.value || "").trim().toLowerCase();
+      const src = window.scannerSourceFilter || "all";
+
+      const filtered = (scannerCache.offers || []).filter((o) => {
+        const matchSource = src === "all" || detectOfferPlatform(o) === src;
+        const text = `${o.title || ""} ${o.sourceChannel || ""} ${o.messageText || ""}`.toLowerCase();
+        const matchQuery = !q || text.includes(q);
+        return matchSource && matchQuery;
+      });
+
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">No matching offers found.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered
+        .slice()
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+        .slice(0, 50)
+        .map((o) => `
+          <article class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-black text-white">${esc(o.title || o.sourceChannel || "Detected offer")}</div>
+              <div class="flex items-center gap-1.5">
+                <span class="rounded-full px-2 py-0.5 text-[9px] font-black bg-violet-500/20 text-violet-300">${esc(detectOfferPlatform(o))}</span>
+                <span class="rounded-full px-2 py-1 text-[9px] font-black ${o.status==="review"?"bg-amber-500/15 text-amber-300":o.status==="approved"?"bg-emerald-500/15 text-emerald-300":"bg-rose-500/15 text-rose-300"}">${esc(o.status||"unknown")}</span>
+              </div>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1">${esc(o.sourceChannel || "Unknown source")} • Message ${esc(o.messageId || "—")}</div>
+            <p class="text-xs text-slate-300 mt-2 whitespace-pre-wrap break-words">${esc((o.messageText || o.description || "").slice(0, 500))}</p>
+            ${Array.isArray(o.warnings) && o.warnings.length ? `<div class="mt-2 text-[10px] text-rose-300">Warnings: ${esc(o.warnings.join(", "))}</div>` : ""}
+            ${o.sourcePostUrl ? `<a href="${esc(o.sourcePostUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-[10px] text-cyan-300 underline">Open source post</a>` : ""}
+            <div class="flex flex-wrap gap-2 mt-3">
+              ${o.status === "review" ? `
+                <button onclick="reviewDealScreenOffer('${esc(o.id)}','approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Approve</button>
+                <button onclick="reviewDealScreenOffer('${esc(o.id)}','reject')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Reject</button>
+              ` : ""}
+              <button onclick="autofillTaskFromScanner('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg violet-grad text-white text-[10px] font-bold">Autofill Task Form</button>
+            </div>
+          </article>
+        `).join("");
+    };
+
+    window.autofillTaskFromScanner = function (offerId) {
+      const offer = (scannerCache.offers || []).find((x) => x.id === offerId);
+      if (!offer) return;
+
+      openTaskModal(null);
+
+      const lines = String(offer.messageText || "")
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean);
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+
+      setVal("tf-title", offer.title || lines[0] || "New Offer");
+      setVal("tf-source", offer.sourceChannel || detectOfferPlatform(offer));
+      setVal("tf-url", (offer.links || [])[0] || offer.sourcePostUrl || "");
+      setVal("tf-type", offer.isPaid ? "paid" : "free");
+      setVal("tf-reward", "0");
+
+      ui.draftTaskSteps = lines.length ? lines.slice(0, 8) : [""];
+      ui.draftTaskTags = [detectOfferPlatform(offer), "Scanner"];
+
+      if (typeof renderDraftSteps === "function") renderDraftSteps();
+      if (typeof renderDraftTaskTags === "function") renderDraftTaskTags();
+      showToast("Task form autofilled. Review and save.");
+    };
+      
 
     window.addDealScreenScannerChannel = async function () {
       const name = prompt("Channel name:"); if (!name || !name.trim()) return;
