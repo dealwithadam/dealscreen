@@ -181,9 +181,9 @@
     </aside>
 
     <!-- Main Column -->
-    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
+    <div class="flex-1 flex flex-col min-w-0 pb-14 lg:pb-0">
       <!-- Top Header -->
-      <header class="sticky top-0 z-30 glass-dark border-b border-slate-800/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <header class="sticky top-0 z-30 glass-dark border-b border-slate-800/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 relative">
         <div class="flex items-center gap-3 min-w-0">
           <div class="lg:hidden w-9 h-9 rounded-xl violet-grad flex items-center justify-center shadow-md shadow-violet-900/40 shrink-0">
             <i class="fa-solid fa-sliders text-white text-xs"></i>
@@ -191,12 +191,13 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 id="page-title" class="text-sm sm:text-base font-black text-white truncate">Dashboard</h2>
-              <button id="header-scanner-open" onclick="openDealScreenScannerPage()" title="Open Offer Scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg violet-grad text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5 shadow-md shadow-violet-950/30">
-                <i class="fa-solid fa-radar"></i><span>Scanner</span>
-              </button>
-              <button id="header-scanner-exit" onclick="exitDealScreenScannerPage()" title="Exit scanner" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5">
-                <i class="fa-solid fa-arrow-left"></i><span>Exit</span>
-              </button>
+              <button id="header-scanner-open" onclick="openDealScreenScannerPage()" title="Open Offer Scanner" class="hidden absolute left-1/2 -translate-x-1/2 shrink-0 px-2.5 py-1.5 rounded-lg violet-grad text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5 shadow-md shadow-violet-950/30">
+    <i class="fa-solid fa-radar"></i><span>Scanner</span>
+</button>
+
+<button id="header-scanner-exit" onclick="exitDealScreenScannerPage()" title="Exit scanner" class="hidden absolute left-1/2 -translate-x-1/2 shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-[10px] sm:text-xs font-extrabold items-center gap-1.5">
+    <i class="fa-solid fa-arrow-left"></i><span>Exit</span>
+</button>
               <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live
               </span>
