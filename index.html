@@ -1729,6 +1729,115 @@
       reports: []
     };
 
+    // Local duplicate archive: stored only in this browser/device (not Firestore).
+    const SCANNER_DUPLICATE_STORAGE_KEY = "dealscreen_scanner_saved_duplicates_v1";
+    let savedScannerDuplicates = loadSavedScannerDuplicates();
+
+    function loadSavedScannerDuplicates() {
+      try {
+        const value = JSON.parse(localStorage.getItem(SCANNER_DUPLICATE_STORAGE_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch (e) { return []; }
+    }
+
+    function persistSavedScannerDuplicates() {
+      try {
+        localStorage.setItem(SCANNER_DUPLICATE_STORAGE_KEY, JSON.stringify(savedScannerDuplicates));
+        return true;
+      } catch (e) {
+        showToast("Browser storage is full or unavailable", "error");
+        return false;
+      }
+    }
+
+    function normalizeDuplicateText(value) {
+      return String(value || "")
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/https?:\/\/\S+/g, " ")
+        .replace(/[@#]/g, " ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getScannerOfferHeadings(offer) {
+      const raw = [offer.title || "", offer.heading || "", offer.messageText || offer.description || ""].join("\n");
+      return [...new Set(raw.split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:[•*✓✔➤➡️-]|\d+[.)])\s*/, "").trim())
+        .filter(line => line.length >= 8 && line.length <= 140)
+        .slice(0, 12)
+        .map(normalizeDuplicateText)
+        .filter(Boolean))];
+    }
+
+    function detectAndSaveLocalDuplicates(offers) {
+      const list = Array.isArray(offers) ? offers : [];
+      const groups = new Map();
+      list.forEach((offer, index) => {
+        const titleKey = normalizeDuplicateText(offer.title || offer.heading || "");
+        const headings = getScannerOfferHeadings(offer);
+        const bodyKey = normalizeDuplicateText(offer.messageText || offer.description || "");
+        const keys = [];
+        if (titleKey.length >= 5) keys.push("title:" + titleKey);
+        headings.forEach(h => { if (h.length >= 12) keys.push("heading:" + h); });
+        if (bodyKey.length >= 45) keys.push("body:" + bodyKey.slice(0, 220));
+        keys.forEach(key => {
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push({ offer, index });
+        });
+      });
+
+      const found = [];
+      groups.forEach((members, key) => {
+        const unique = [...new Map(members.map(x => [String(x.offer.id || x.index), x.offer])).values()];
+        if (unique.length < 2) return;
+        const ids = unique.map(o => String(o.id || o.messageId || o.title || ""));
+        const groupId = "local_" + key.slice(0, 60).replace(/[^a-z0-9]/g, "_");
+        found.push({
+          id: groupId,
+          matchType: key.startsWith("title:") ? "Same title/name" : key.startsWith("heading:") ? "Same heading" : "Same message text",
+          matchValue: key.slice(key.indexOf(":") + 1),
+          offers: unique.map(o => ({
+            id: String(o.id || ""),
+            title: String(o.title || o.heading || "Untitled offer"),
+            sourceChannel: String(o.sourceChannel || "Unknown source"),
+            sourcePostUrl: String(o.sourcePostUrl || ""),
+            messageText: String(o.messageText || o.description || "").slice(0, 500),
+            status: String(o.status || "unknown"),
+            createdAt: String(o.createdAt || "")
+          })),
+          offerIds: ids,
+          detectedAt: new Date().toISOString()
+        });
+      });
+
+      const existing = new Map(savedScannerDuplicates.map(g => [g.id, g]));
+      found.forEach(group => {
+        const old = existing.get(group.id);
+        existing.set(group.id, old ? { ...group, detectedAt: old.detectedAt, lastSeenAt: new Date().toISOString() } : group);
+      });
+      savedScannerDuplicates = [...existing.values()].slice(-500);
+      persistSavedScannerDuplicates();
+    }
+
+    window.deleteSavedScannerDuplicate = function(id) {
+      if (!confirm("Permanently delete this saved duplicate record from this browser/device?")) return;
+      savedScannerDuplicates = savedScannerDuplicates.filter(g => g.id !== id);
+      persistSavedScannerDuplicates();
+      if (ui.tab === "scanner") renderCurrentTab();
+      showToast("Saved duplicate record deleted from this device");
+    };
+
+    window.clearSavedScannerDuplicates = function() {
+      if (!savedScannerDuplicates.length) return;
+      if (!confirm("Permanently delete ALL saved duplicate records from this browser/device?")) return;
+      savedScannerDuplicates = [];
+      persistSavedScannerDuplicates();
+      if (ui.tab === "scanner") renderCurrentTab();
+      showToast("Local duplicate archive cleared");
+    };
+
     window.setScannerSubTab = function (sub) {
       scannerSubTab = sub;
       const main = $("main-content");
@@ -1774,6 +1883,7 @@
         scores: Array.isArray(scores) ? scores : [],
         reports: Array.isArray(reports) ? reports : []
       };
+      detectAndSaveLocalDuplicates(scannerCache.offers);
       return scannerCache;
     }
 
@@ -1794,6 +1904,22 @@
             <div class="text-[10px] text-slate-500 break-all">Offer IDs: ${esc((g.offerIds || []).join(", "))}</div>
           </article>
         `).join("") + `</div>`;
+      }
+
+      if (scannerSubTab === "saved_duplicates") {
+        const localGroups = savedScannerDuplicates.slice().reverse();
+        if (!localGroups.length) {
+          return `<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 text-center space-y-2"><div class="text-sm font-black text-white">No saved duplicates yet</div><div class="text-xs text-slate-400">After scanner offers load, matching titles, names, headings and repeated message text are detected and saved on this device.</div></div>`;
+        }
+        return `<div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs text-slate-400">${localGroups.length} saved duplicate groups · Browser/device storage</div><button onclick="clearSavedScannerDuplicates()" class="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-300 text-[10px] font-bold">Clear all permanently</button></div>
+          ${localGroups.map(g => `<article class="rounded-2xl border border-amber-500/20 bg-slate-900/60 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-black text-white">${esc(g.matchType || "Duplicate match")}</div><span class="rounded-full bg-amber-500/15 px-2.5 py-1 text-[10px] font-black text-amber-300">${(g.offers || []).length} matches</span></div>
+            <div class="text-[10px] text-slate-500 break-words">Matched text: ${esc(g.matchValue || "")}</div>
+            ${(g.offers || []).map(o => `<div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3"><div class="text-xs font-bold text-white">${esc(o.title)}</div><div class="text-[10px] text-slate-500 mt-1">${esc(o.sourceChannel)} · ${esc(o.status)}</div>${o.sourcePostUrl ? `<a href="${esc(o.sourcePostUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-cyan-300 underline">Open source</a>` : ""}<p class="text-[10px] text-slate-400 mt-1 whitespace-pre-wrap break-words">${esc((o.messageText || "").slice(0, 220))}</p></div>`).join("")}
+            <div class="flex items-center justify-between gap-2"><span class="text-[10px] text-slate-600">Detected ${esc(g.detectedAt || "")}</span><button onclick="deleteSavedScannerDuplicate('${esc(g.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 text-[10px] font-bold"><i class="fa-solid fa-trash mr-1"></i>Delete permanently</button></div>
+          </article>`).join("")}
+        </div>`;
       }
 
       if (scannerSubTab === "scores") {
@@ -1883,6 +2009,7 @@
       const subTabs = [
         { id: "overview", label: "Overview" },
         { id: "duplicates", label: `Duplicates (${scannerCache.duplicates.length})` },
+        { id: "saved_duplicates", label: `Saved Duplicates (${savedScannerDuplicates.length})` },
         { id: "scores", label: `Channel Scores (${scannerCache.scores.length})` },
         { id: "reports", label: `Reports (${scannerCache.reports.length})` }
       ];
@@ -1925,7 +2052,9 @@
         renderFilteredScannerOffers();
         const logs = $("scanner-logs-list");
         if (logs) logs.innerHTML = d.logs.length ? d.logs.slice(0,12).map(x=>`<div class="border-b border-slate-800/70 py-2"><span class="text-slate-300">${esc(x.message||x.event||x.status||"Scanner event")}</span><span class="block text-[10px] text-slate-600 mt-1">${esc(x.createdAt||x.timestamp||"")}</span></div>`).join("") : "No logs yet.";
-        if ($("scanner-interval")) $("scanner-interval").value = Number(d.settings.scanIntervalMinutes)||5;
+        if ($("scanner-interval-tg")) $("scanner-interval-tg").value = Number(d.settings.telegramIntervalMinutes || d.settings.scanIntervalMinutes) || 30;
+        if ($("scanner-interval-yt")) $("scanner-interval-yt").value = Number(d.settings.youtubeIntervalMinutes) || 120;
+        if ($("scanner-interval-gg")) $("scanner-interval-gg").value = Number(d.settings.googleIntervalMinutes) || 120;
         if ($("scanner-enabled")) $("scanner-enabled").checked = !!d.settings.enabled;
       } catch (e) {
         if (errBox) { errBox.textContent = e.message; errBox.classList.remove("hidden"); }
