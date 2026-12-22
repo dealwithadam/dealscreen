@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="light-mode">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <script>
-    // Apply the saved theme before the page paints to avoid a dark-to-white flash.
+    // Full white theme enforced across Admin Panel and Offer Scanner.
     try {
-      const savedAdminTheme = localStorage.getItem("dealscreen_admin_theme") || "dark";
-      document.documentElement.classList.toggle("light-mode", savedAdminTheme === "light");
-      document.documentElement.classList.toggle("dark", savedAdminTheme !== "light");
+      localStorage.setItem("dealscreen_admin_theme", "light");
+      document.documentElement.classList.add("light-mode");
+      document.documentElement.classList.remove("dark");
     } catch (e) {}
     tailwind.config = {
       darkMode: 'class',
@@ -38,73 +38,131 @@
 
   <style>
     * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: #0b0f19; color: #f1f5f9; overflow-x: hidden; }
+    html, body { background-color: #f8fafc !important; color: #0f172a !important; overflow-x: hidden; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .glass-dark { background: rgba(18, 24, 38, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-    .violet-grad { background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%); }
-    .emerald-grad { background: linear-gradient(135deg, #059669 0%, #10b981 100%); }
+    .glass-dark { background: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-color: #e2e8f0 !important; }
+    /* Flat dark-green submit/primary buttons (no gradients) */
+    .violet-grad, .emerald-grad { background: #166534 !important; background-image: none !important; box-shadow: none !important; color: #ffffff !important; }
+    .violet-grad:hover, .emerald-grad:hover { background: #14532d !important; }
+    .violet-grad *, .emerald-grad * { color: #ffffff !important; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-    .animate-fade { animation: fadeIn 0.18s ease-out forwards; }
-    .animate-slide { animation: slideUp 0.22s ease-out forwards; }
-    .toggle-checkbox:checked + .toggle-label { background-color: #7c3aed; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.16s ease-out forwards; }
+    .animate-slide { animation: slideUp 0.2s ease-out forwards; }
+    .toggle-label { background-color: #cbd5e1 !important; }
+    .toggle-checkbox:checked + .toggle-label { background-color: #166534 !important; }
     .toggle-checkbox:checked + .toggle-label .toggle-dot { transform: translateX(1.25rem); }
-    .toggle-emerald:checked + .toggle-label { background-color: #10b981; }
-    .toggle-rose:checked + .toggle-label { background-color: #e11d48; }
+    .toggle-emerald:checked + .toggle-label { background-color: #166534 !important; }
+    .toggle-rose:checked + .toggle-label { background-color: #dc2626 !important; }
 
-    /* ==================== WHITE (LIGHT) SCREEN MODE ==================== */
-    html.light-mode body { background-color: #f4f6fb !important; color: #0f172a !important; }
-    html.light-mode #lock-screen { background-color: #f4f6fb !important; }
-    html.light-mode .glass-dark { background: rgba(255, 255, 255, 0.92) !important; border-color: #e2e8f0 !important; }
-    html.light-mode .bg-\[\#121826\],
-    html.light-mode .bg-\[\#0b0f19\] { background-color: #ffffff !important; }
-    html.light-mode .bg-slate-900,
-    html.light-mode .bg-slate-900\/90,
-    html.light-mode .bg-slate-900\/80,
-    html.light-mode .bg-slate-900\/70,
-    html.light-mode .bg-slate-900\/50 { background-color: #f1f5f9 !important; }
-    html.light-mode .bg-slate-800,
-    html.light-mode .bg-slate-800\/90,
-    html.light-mode .bg-slate-800\/80 { background-color: #e2e8f0 !important; color: #1e293b !important; }
-    html.light-mode .border-slate-800,
-    html.light-mode .border-slate-800\/90,
-    html.light-mode .border-slate-800\/80,
-    html.light-mode .border-slate-700,
-    html.light-mode .border-slate-700\/90,
-    html.light-mode .border-slate-700\/80,
-    html.light-mode .border-slate-600 { border-color: #cbd5e1 !important; }
-    html.light-mode .text-white { color: #0f172a !important; }
-    html.light-mode .violet-grad,
-    html.light-mode .violet-grad *,
-    html.light-mode .emerald-grad,
-    html.light-mode .emerald-grad *,
-    html.light-mode .bg-rose-600,
-    html.light-mode .bg-rose-600 *,
-    html.light-mode .bg-cyan-600,
-    html.light-mode .bg-cyan-600 * { color: #ffffff !important; }
-    html.light-mode .text-slate-200,
-    html.light-mode .text-slate-300 { color: #334155 !important; }
-    html.light-mode .text-slate-400 { color: #64748b !important; }
-    html.light-mode .text-violet-300,
-    html.light-mode .text-violet-400 { color: #6d28d9 !important; }
-    html.light-mode .text-emerald-400 { color: #059669 !important; }
-    html.light-mode .text-rose-400 { color: #e11d48 !important; }
-    html.light-mode .text-amber-400 { color: #d97706 !important; }
-    html.light-mode .toggle-label { background-color: #cbd5e1; }
-    html.light-mode input,
-    html.light-mode textarea,
-    html.light-mode select { color: #0f172a !important; }
-    html.light-mode #toast { background-color: #0f172a !important; color: #ffffff !important; }
-    html.light-mode #toast span { color: #ffffff !important; }
-  /* Offer Scanner opens as a dedicated full-screen workspace. */
-    #admin-shell.scanner-fullscreen { display: flex !important; flex-direction: column; min-height: 100dvh; height: 100dvh; overflow: hidden; }
+    /* ==================== FULL WHITE SCREEN ENFORCEMENT (INCLUDING SCANNER) ==================== */
+    #lock-screen, #admin-shell, #main-content, #desktop-sidebar, #mobile-nav, #modal-card, header {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    body, #admin-shell > .flex-1, #lock-screen { background-color: #f8fafc !important; }
+    .bg-\[\#121826\], .bg-\[\#0b0f19\] { background-color: #ffffff !important; }
+    .bg-slate-950, .bg-slate-950\/60, .bg-slate-950\/50, .bg-slate-950\/40 { background-color: #f8fafc !important; }
+    .bg-slate-900, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/75, .bg-slate-900\/70, .bg-slate-900\/60, .bg-slate-900\/50 { background-color: #f8fafc !important; }
+    .bg-slate-800, .bg-slate-800\/90, .bg-slate-800\/80 { background-color: #f1f5f9 !important; color: #1e293b !important; }
+    .bg-violet-950\/35 { background-color: #f0fdf4 !important; }
+    .bg-rose-950\/35 { background-color: #fef2f2 !important; }
+    .bg-violet-500\/10, .bg-violet-500\/15, .bg-violet-500\/20 { background-color: #eff6ff !important; }
+    .bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-500\/20 { background-color: #dcfce7 !important; }
+    .bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20 { background-color: #fef9c3 !important; }
+    .bg-rose-500\/10, .bg-rose-500\/15, .bg-rose-500\/20, .bg-rose-500\/25 { background-color: #fee2e2 !important; }
+    .bg-cyan-500\/10, .bg-cyan-500\/15, .bg-cyan-500\/20 { background-color: #e0f2fe !important; }
+    .border-slate-800, .border-slate-800\/90, .border-slate-800\/80, .border-slate-800\/70,
+    .border-slate-700, .border-slate-700\/90, .border-slate-700\/80, .border-slate-600 { border-color: #e2e8f0 !important; }
+    .border-violet-500\/25, .border-violet-500\/30, .border-violet-500\/40 { border-color: #bfdbfe !important; }
+    .border-amber-500\/20, .border-amber-500\/30 { border-color: #fde68a !important; }
+    .border-rose-500\/20, .border-rose-500\/30, .border-rose-500\/60 { border-color: #fecaca !important; }
+    .border-emerald-500\/20, .border-emerald-500\/30 { border-color: #bbf7d0 !important; }
+    .text-white { color: #0f172a !important; }
+    .bg-rose-600, .bg-rose-600 *, .bg-emerald-600, .bg-emerald-600 *, .bg-cyan-600, .bg-cyan-600 *, .bg-violet-600, .bg-violet-600 *, .bg-blue-700, .bg-blue-700 * { color: #ffffff !important; }
+    .bg-slate-800 .text-white, .bg-slate-900 .text-white, .bg-slate-950 .text-white { color: #0f172a !important; }
+    .text-slate-200, .text-slate-300 { color: #334155 !important; }
+    .text-slate-400, .text-slate-500, .text-slate-600 { color: #64748b !important; }
+    .text-violet-300, .text-violet-400 { color: #1d4ed8 !important; }
+    .text-emerald-300, .text-emerald-400 { color: #166534 !important; }
+    .text-rose-300, .text-rose-400 { color: #be123c !important; }
+    .text-amber-300, .text-amber-400 { color: #92400e !important; }
+    .text-cyan-300, .text-cyan-400 { color: #0369a1 !important; }
+    input, textarea, select { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    input[type="checkbox"] { accent-color: #166534; }
+    #toast { background-color: #0f172a !important; color: #ffffff !important; border-color: #0f172a !important; }
+    #toast span { color: #ffffff !important; }
+    .theme-toggle-btn { display: none !important; }
+    /* Full-screen white Offer Scanner workspace */
+    #admin-shell.scanner-fullscreen { display: flex !important; flex-direction: column; min-height: 100dvh; height: 100dvh; overflow: hidden; background: #ffffff !important; }
     #admin-shell.scanner-fullscreen #desktop-sidebar,
     #admin-shell.scanner-fullscreen #mobile-nav { display: none !important; }
-    #admin-shell.scanner-fullscreen > .flex-1 { min-height: 100dvh; height: 100dvh; padding: 0 !important; overflow: auto; }
-    #admin-shell.scanner-fullscreen header { position: sticky; top: 0; }
-    #admin-shell.scanner-fullscreen #main-content { max-width: none; width: 100%; padding-bottom: 1rem; }
+    #admin-shell.scanner-fullscreen > .flex-1 { min-height: 100dvh; height: 100dvh; padding: 0 !important; overflow: auto; background: #ffffff !important; }
+    #admin-shell.scanner-fullscreen header { position: sticky; top: 0; background: #ffffff !important; }
+    #admin-shell.scanner-fullscreen #main-content { max-width: none; width: 100%; padding-bottom: 1.5rem; background: #ffffff !important; }
+    /* Active scanner/tab pills */
+    .ds-tab-active { background: #eff6ff !important; color: #1d4ed8 !important; border: 1px solid #bfdbfe !important; }
+    .ds-tab-idle { background: #ffffff !important; color: #475569 !important; border: 1px solid #e2e8f0 !important; }
 
+    /* ==================== PHOTO CROPPER MATCHING 186094.jpg ==================== */
+    #crop-editor-modal {
+      background: #111827;
+    }
+    .crop-stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111827;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #crop-target-img {
+      position: absolute;
+      max-width: none;
+      transform-origin: center center;
+      pointer-events: none;
+      user-select: none;
+    }
+    #crop-frame-box {
+      position: relative;
+      z-index: 5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
+      pointer-events: none;
+    }
+    .crop-corner {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: #ffffff;
+      border-style: solid;
+    }
+    .crop-corner.tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; }
+    .crop-corner.tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; }
+    .crop-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; }
+    .crop-corner.br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; }
+    .crop-bottom-bar {
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+    }
+    .crop-action-text {
+      color: #4ade80;
+      font-size: 15px;
+      font-weight: 500;
+      background: transparent;
+      border: 0;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-violet-600/40 selection:text-white">
@@ -228,7 +286,7 @@
   </div>
 
   <!-- ==================== MODAL CONTAINER ==================== -->
-  <div id="modal-backdrop" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+  <div id="modal-backdrop" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
     <div id="modal-card" class="w-full max-w-2xl bg-[#121826] border border-slate-700/90 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <h3 id="modal-title" class="text-sm sm:text-base font-black text-white truncate">Modal</h3>
@@ -242,85 +300,58 @@
   </div>
 
   <!-- ==================== IMAGE ZOOM LIGHTBOX ==================== -->
-  <div id="lightbox" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 animate-fade">
+  <div id="lightbox" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4 animate-fade">
     <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
       <i class="fa-solid fa-xmark"></i>
     </button>
     <img id="lightbox-img" src="" alt="Proof zoom" class="max-w-full max-h-[88vh] rounded-2xl border border-slate-700 shadow-2xl object-contain" />
   </div>
 
-  <!-- ==================== ADMIN GALLERY IMAGE FRAME & ZOOM EDITOR ==================== -->
-  <div id="crop-editor-modal" onclick="if(event.target===this) cancelImageCropEditor()" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-fade">
-    <div class="w-full max-w-lg bg-[#121826] border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh] animate-slide">
-      <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
-        <div>
-          <div class="text-[10px] font-black uppercase tracking-wider text-violet-400">Gallery Image Frame Editor</div>
-          <h3 id="crop-modal-title" class="text-sm font-black text-white">Adjust Image Shape</h3>
-        </div>
-        <button type="button" onclick="cancelImageCropEditor()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+  <!-- ==================== GALLERY PHOTO CROPPER (186094.jpg STYLE) ==================== -->
+  <div id="crop-editor-modal" class="hidden fixed inset-0 z-[70] flex flex-col animate-fade">
+    <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <div id="crop-modal-title" class="text-xs font-semibold text-slate-900 truncate">Crop Photo</div>
+        <div id="crop-shape-caption" class="text-[10px] text-slate-500 truncate">Exact User App dimensions</div>
       </div>
-
-      <div class="p-4 overflow-y-auto space-y-4 flex-1">
-        <!-- Frame Stage matching User App container shape -->
-        <div class="w-full py-4 px-2 rounded-2xl bg-[#0b0f19] border border-slate-800 flex flex-col items-center justify-center gap-2">
-          <div id="crop-frame-box" class="relative overflow-hidden border-2 border-violet-400 shadow-lg shadow-violet-950/50 bg-slate-900 select-none touch-none cursor-grab active:cursor-grabbing"
-               style="width: 320px; height: 123px; border-radius: 20px;">
-            <img id="crop-target-img" src="" draggable="false" alt="Crop preview" class="max-w-none origin-center pointer-events-none select-none" />
-            <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
-              <div class="border-r border-b border-white/15"></div>
-              <div class="border-r border-b border-white/15"></div>
-              <div class="border-b border-white/15"></div>
-              <div class="border-r border-b border-white/15"></div>
-              <div class="border-r border-b border-white/15"></div>
-              <div class="border-b border-white/15"></div>
-              <div class="border-r border-white/15"></div>
-              <div class="border-r border-white/15"></div>
-              <div></div>
-            </div>
-          </div>
-          <div id="crop-shape-caption" class="text-[10px] font-bold text-slate-400">Drag image to position • Use Zoom or buttons below</div>
-        </div>
-
-        <!-- Zoom Controls -->
-        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
-          <div class="flex items-center justify-between text-xs font-bold">
-            <span class="text-slate-300"><i class="fa-solid fa-magnifying-glass text-violet-400 mr-1.5"></i>Zoom</span>
-            <span id="crop-zoom-label" class="text-violet-300 font-mono">100%</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="stepCropZoom(-0.15)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center justify-center">
-              <i class="fa-solid fa-minus"></i>
-            </button>
-            <input id="crop-zoom-slider" type="range" min="0.4" max="3" step="0.02" value="1" oninput="onCropSliderChange(this.value)" class="flex-1 accent-violet-500 cursor-pointer" />
-            <button type="button" onclick="stepCropZoom(0.15)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black flex items-center justify-center">
-              <i class="fa-solid fa-plus"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Fit / Stretch / Fill Buttons -->
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="setCropMode('full')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-maximize text-emerald-400"></i>
-            <span>Full Image</span>
-          </button>
-          <button type="button" onclick="setCropMode('stretch')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-up-right-and-down-left-from-center text-violet-400"></i>
-            <span>Stretch</span>
-          </button>
-          <button type="button" onclick="setCropMode('cover')" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-crop text-amber-400"></i>
-            <span>Fill Crop</span>
-          </button>
-        </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="setCropMode('full')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-medium">Fit</button>
+        <button type="button" onclick="setCropMode('cover')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-medium">Fill</button>
+        <button type="button" onclick="setCropMode('stretch')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-medium">Stretch</button>
       </div>
+    </div>
 
-      <div class="px-4 py-3 border-t border-slate-800 bg-slate-900/60 flex items-center justify-end gap-2">
-        <button type="button" onclick="cancelImageCropEditor()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
-        <button type="button" onclick="applyImageCropEditor()" class="px-5 py-2 rounded-xl violet-grad text-white text-xs font-extrabold shadow-md">Use Image</button>
+    <div id="crop-stage" class="crop-stage-wrap cursor-grab active:cursor-grabbing">
+      <img id="crop-target-img" src="" draggable="false" alt="Crop preview" />
+      <div id="crop-frame-box" style="width: 300px; height: 100px;">
+        <div aria-hidden="true" class="absolute inset-0 grid grid-cols-3 grid-rows-3">
+          <div class="border-r border-b border-white/55"></div>
+          <div class="border-r border-b border-white/55"></div>
+          <div class="border-b border-white/55"></div>
+          <div class="border-r border-b border-white/55"></div>
+          <div class="border-r border-b border-white/55"></div>
+          <div class="border-b border-white/55"></div>
+          <div class="border-r border-white/55"></div>
+          <div class="border-r border-white/55"></div>
+          <div></div>
+        </div>
+        <span class="crop-corner tl"></span>
+        <span class="crop-corner tr"></span>
+        <span class="crop-corner bl"></span>
+        <span class="crop-corner br"></span>
       </div>
+    </div>
+
+    <div class="px-4 py-2 bg-white border-t border-slate-200 flex items-center gap-2.5 shrink-0">
+      <button type="button" onclick="stepCropZoom(-0.15)" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 text-xs flex items-center justify-center"><i class="fa-solid fa-minus"></i></button>
+      <input id="crop-zoom-slider" type="range" min="0.08" max="3.5" step="0.02" value="1" oninput="onCropSliderChange(this.value)" class="flex-1 accent-emerald-700 cursor-pointer" />
+      <button type="button" onclick="stepCropZoom(0.15)" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 text-xs flex items-center justify-center"><i class="fa-solid fa-plus"></i></button>
+      <span id="crop-zoom-label" class="text-[11px] font-mono text-slate-600 w-11 text-right">100%</span>
+    </div>
+
+    <div class="crop-bottom-bar shrink-0">
+      <button type="button" onclick="cancelImageCropEditor()" class="crop-action-text">Cancel</button>
+      <button type="button" onclick="applyImageCropEditor()" class="crop-action-text">Done</button>
     </div>
   </div>
 
@@ -350,7 +381,8 @@
       collection,
       onSnapshot,
       increment,
-      arrayUnion
+      arrayUnion,
+      runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -379,20 +411,20 @@
     ];
 
     const GRADIENT_PRESETS = [
-      { id: "violet", label: "Violet Pulse", css: "linear-gradient(135deg,#4c1d95,#7c3aed)" },
-      { id: "emerald", label: "Emerald Cash", css: "linear-gradient(135deg,#064e3b,#10b981)" },
-      { id: "rose", label: "Crimson Hot", css: "linear-gradient(135deg,#881337,#e11d48)" },
-      { id: "amber", label: "Amber Gold", css: "linear-gradient(135deg,#78350f,#f59e0b)" },
-      { id: "cyan", label: "Ocean Cyan", css: "linear-gradient(135deg,#164e63,#06b6d4)" }
+      { id: "violet", label: "Violet Pulse", css: "#334155" },
+      { id: "emerald", label: "Emerald Cash", css: "#065f46" },
+      { id: "rose", label: "Crimson Hot", css: "#9f1239" },
+      { id: "amber", label: "Amber Gold", css: "#92400e" },
+      { id: "cyan", label: "Ocean Cyan", css: "#155e75" }
     ];
 
     function $(id) { return document.getElementById(id); }
 
     const THEME_KEY = "dealscreen_admin_theme";
-    function applyTheme(mode) {
-      const isLight = mode === "light";
-      document.documentElement.classList.toggle("light-mode", isLight);
-      document.documentElement.classList.toggle("dark", !isLight);
+    function applyTheme() {
+      const isLight = true;
+      document.documentElement.classList.add("light-mode");
+      document.documentElement.classList.remove("dark");
       document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
         btn.innerHTML = isLight
           ? '<i class="fa-solid fa-moon text-violet-600 text-xs"></i><span class="hidden sm:inline">Dark</span>'
@@ -400,12 +432,7 @@
       });
     }
 
-    window.toggleTheme = function () {
-      const next = document.documentElement.classList.contains("light-mode") ? "dark" : "light";
-      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-      applyTheme(next);
-      showToast(next === "light" ? "White screen enabled" : "Dark screen enabled");
-    };
+    window.toggleTheme = function () { applyTheme("light"); showToast("White screen mode is locked on"); };
 
     applyTheme((function () { try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; } })());
 
@@ -481,6 +508,15 @@
     }
 
     // ==================== ADMIN GALLERY IMAGE CROPPER ENGINE ====================
+    const CROP_MIN_ZOOM = 0.08;
+    const CROP_MAX_ZOOM = 3.5;
+
+    function parseTimerVal(val, fallback, minVal) {
+      if (val === "" || val == null) return fallback;
+      const n = Number(val);
+      const lo = minVal != null ? minVal : 0;
+      return (Number.isFinite(n) && n >= lo) ? n : fallback;
+    }
     const cropState = {
       active: false,
       onApply: null,
@@ -521,7 +557,7 @@
           cropState.panY = 0;
 
           const coverScale = Math.max(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
-          cropState.scale = Number(Math.max(0.4, Math.min(3, coverScale)).toFixed(2));
+          cropState.scale = Number(Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, coverScale)).toFixed(2));
 
           const modal = $("crop-editor-modal");
           const titleEl = $("crop-modal-title");
@@ -535,7 +571,7 @@
           if (boxEl) {
             boxEl.style.width = cropState.frameW + "px";
             boxEl.style.height = cropState.frameH + "px";
-            boxEl.style.borderRadius = (opts && opts.radius) || "20px";
+            boxEl.style.borderRadius = "0px";
           }
           if (targetImg) {
             targetImg.src = ev.target.result;
@@ -573,18 +609,18 @@
       }
 
       if (zoomLbl) zoomLbl.textContent = Math.round(cropState.scale * 100) + "%";
-      if (slider) slider.value = String(Math.max(0.4, Math.min(3, cropState.scale)));
+      if (slider) slider.value = String(Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, cropState.scale)));
     }
 
     window.onCropSliderChange = function (val) {
       cropState.stretch = false;
-      cropState.scale = Math.max(0.4, Math.min(3, Number(val) || 1));
+      cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number(val) || 1));
       renderCropTransform();
     };
 
     window.stepCropZoom = function (delta) {
       cropState.stretch = false;
-      cropState.scale = Math.max(0.4, Math.min(3, Number((cropState.scale + delta).toFixed(2))));
+      cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number((cropState.scale + delta).toFixed(2))));
       renderCropTransform();
     };
 
@@ -594,20 +630,20 @@
       if (mode === "full") {
         cropState.stretch = false;
         const fitScale = Math.min(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
-        cropState.scale = Math.max(0.4, Math.min(3, Number(fitScale.toFixed(2))));
+        cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number(fitScale.toFixed(2))));
       } else if (mode === "stretch") {
         cropState.stretch = true;
         cropState.scale = 1;
       } else {
         cropState.stretch = false;
         const coverScale = Math.max(cropState.frameW / cropState.imgW, cropState.frameH / cropState.imgH);
-        cropState.scale = Math.max(0.4, Math.min(3, Number(coverScale.toFixed(2))));
+        cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number(coverScale.toFixed(2))));
       }
       renderCropTransform();
     };
 
     function bindCropPointerEvents() {
-      const box = $("crop-frame-box");
+      const box = $("crop-stage") || $("crop-frame-box");
       if (!box || box.dataset.cropBound === "1") return;
       box.dataset.cropBound = "1";
       box.style.touchAction = "none";
@@ -642,7 +678,7 @@
           const d = distance(pts[0], pts[1]);
           if (pinchStartDistance > 0) {
             cropState.stretch = false;
-            cropState.scale = Math.max(0.4, Math.min(3, pinchStartScale * d / pinchStartDistance));
+            cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, pinchStartScale * d / pinchStartDistance));
             renderCropTransform();
           }
         } else if (cropState.dragging) {
@@ -670,7 +706,7 @@
       box.addEventListener("wheel", (e) => {
         e.preventDefault();
         cropState.stretch = false;
-        cropState.scale = Math.max(0.4, Math.min(3, cropState.scale * (e.deltaY < 0 ? 1.08 : 0.92)));
+        cropState.scale = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, cropState.scale * (e.deltaY < 0 ? 1.08 : 0.92)));
         renderCropTransform();
       }, { passive: false });
     }
@@ -777,15 +813,16 @@
           paidButtonLabel: "Paid",
           exploreTabLabel: "Explore",
           profileTabLabel: "Profile",
-          startedReturnBanner: "Welcome Back • Task Started — Upload Proof",
-          welcomeTagline: "Curated offers & instant rewards",
-          welcomeSpinnerColor: "#6ee7b7"
+          startedReturnBanner: "Task Started — Upload Proof",
+          welcomeTagline: "Curated offers & rewards",
+          welcomeSpinnerColor: "#ffffff",
+          homeBannerInfoText: "Explore offers and choose the ones that match your interests."
         },
         sections: [
-          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: ["Zero Balance", "Demat"] },
-          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: ["UPI Cashback", "Shopping"] },
-          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: ["Instant Refer", "Apps"] },
-          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: ["Free Coins", "Vouchers"] }
+          { id: "sec_banks", name: "Banks & Finance", visible: true, subsections: [] },
+          { id: "sec_cashback", name: "Cashback Apps", visible: true, subsections: [] },
+          { id: "sec_refer", name: "Refer & Earn", visible: true, subsections: [] },
+          { id: "sec_loot", name: "Instant Loot", visible: true, subsections: [] }
         ],
         banners: [
           {
@@ -806,6 +843,7 @@
           minAmount: 20,
           maxAmount: 5000,
           feePercent: 0,
+          payoutTime: "2–12 hours",
           notice: "Payouts are processed within 2–12 hours after verification. Double-check your UPI or Gmail.",
           methods: [
             { id: "wm_upi", name: "UPI", enabled: true, custom: false },
@@ -837,6 +875,14 @@
           botWebhookUrl: "",
           botAdminSecret: "",
           botMiniAppUrl: "https://t.me/Dealsscreenbot",
+          botButtonText: "Open DealScreen",
+          taskTimers: { hideHours: 72, firstReturnBonusHours: 24, restartBonusHours: 48 },
+          defaultMessages: {
+            taskApproved: "Awesome work! Your task proof has been approved.",
+            withdrawalApproved: "Great news! Your withdrawal has been sent successfully.",
+            taskRejected: "Your proof could not be verified. Please review the steps and try again.",
+            withdrawalRejected: "Your withdrawal request could not be processed. Please check your payout details."
+          },
           oneDeviceLock: true,
           ipLock: false,
           autoHoldPaidPostbacks: true
@@ -851,7 +897,7 @@
         .map((s) => ({
           id: s.id,
           name: s.name,
-          subsections: Array.isArray(s.subsections) ? s.subsections : []
+          subsections: []
         }));
 
       const termsArr = (cfg.legal && Array.isArray(cfg.legal.terms)) ? cfg.legal.terms : [];
@@ -1316,7 +1362,13 @@
           terms: (data.legal && Array.isArray(data.legal.terms)) ? data.legal.terms : d.legal.terms,
           privacy: (data.legal && Array.isArray(data.legal.privacy)) ? data.legal.privacy : d.legal.privacy
         };
-        db.settings = { ...d.settings, ...(data.settings || {}) };
+        const rawSettings = data.settings || {};
+        db.settings = {
+          ...d.settings,
+          ...rawSettings,
+          taskTimers: { ...d.settings.taskTimers, ...(rawSettings.taskTimers || {}) },
+          defaultMessages: { ...d.settings.defaultMessages, ...(rawSettings.defaultMessages || {}) }
+        };
         db.loginHistory = Array.isArray(data.loginHistory) ? data.loginHistory : [];
 
         const latestLogin = db.loginHistory[0];
@@ -1350,6 +1402,8 @@
             logoUrl: t.logoUrl || "",
             bannerUrl: t.bannerUrl || "",
             bannerGradient: t.bannerGradient || "violet",
+            bannerFallbackText: t.bannerFallbackText || "",
+            alertMessage: t.alertMessage || "",
             redirectUrl: t.redirectUrl || t.offerUrl || "",
             videoUrl: t.videoUrl || "",
             instructions: t.instructions || "",
@@ -1388,6 +1442,7 @@
             status: p.status || "pending",
             tries: Number(p.tries) || 0,
             screenshotUrl: p.screenshotUrl || p.proofImageData || "",
+            customImages: (p.customImages && typeof p.customImages === "object") ? p.customImages : {},
             answers: p.answers || {},
             rejectReason: p.rejectReason || p.managerNote || "",
             submittedAt: p.submittedAt || p.createdAt || "Recently",
@@ -1419,6 +1474,7 @@
             destination: w.destination || "",
             status: w.status || "pending",
             utr: w.utr || "",
+            approveNote: w.approveNote || "",
             rejectReason: w.rejectReason || "",
             requestedAt: w.requestedAt || "Recently",
             createdAtMs: Number(w.createdAtMs) || 0
@@ -1516,6 +1572,7 @@
             recipientCount: Number(m.recipientCount) || 0,
             sent: Number(m.sent) || 0,
             failed: Number(m.failed) || 0,
+            buttonText: m.buttonText || "Open DealScreen",
             createdAtLabel: m.createdAtLabel || "Recently",
             createdAtMs: Number(m.createdAtMs) || 0
           });
@@ -1538,7 +1595,7 @@
 
       if (side) {
         side.innerHTML = NAV_ITEMS.map((n) => `
-          <button onclick="switchTab('${n.id}')" class="w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold transition ${ui.tab === n.id ? "violet-grad text-white shadow-md shadow-violet-950/40" : "text-slate-400 hover:bg-slate-800/80 hover:text-white"}">
+          <button onclick="switchTab('${n.id}')" class="w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold transition ${ui.tab === n.id ? "ds-tab-active" : "text-slate-600 hover:bg-slate-100"}">
             <span class="flex items-center gap-3">
               <i class="fa-solid ${n.icon} w-4 text-center"></i>
               <span>${n.label}</span>
@@ -1551,7 +1608,7 @@
 
       if (mob) {
         mob.innerHTML = NAV_ITEMS.map((n) => `
-          <button onclick="switchTab('${n.id}')" class="relative w-full min-w-0 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition ${ui.tab === n.id ? "text-violet-400 bg-violet-500/10" : "text-slate-400"}">
+          <button onclick="switchTab('${n.id}')" class="relative w-full min-w-0 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition ${ui.tab === n.id ? "text-blue-700 bg-blue-50" : "text-slate-500"}">
             <i class="fa-solid ${n.icon} text-sm"></i>
             <span class="text-[10px] font-bold leading-none">${n.short}</span>
             ${n.id === "approvals" && paidBadge > 0 ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500"></span>` : ""}
@@ -1670,14 +1727,6 @@
       db.sections.splice(idx, 1);
       await saveConfigToFirestore();
       showToast("Section deleted");
-    };
-
-    window.deleteSubsection = async function (secIdx, subIdx) {
-      if (db.sections[secIdx] && db.sections[secIdx].subsections) {
-        db.sections[secIdx].subsections.splice(subIdx, 1);
-        await saveConfigToFirestore();
-        showToast("Sub-section removed");
-      }
     };
 
     window.deleteLegalClause = async function (idx) {
@@ -2015,13 +2064,13 @@
       ];
       el.innerHTML = `
         <div class="space-y-4 animate-fade">
-          <div class="rounded-2xl border border-violet-500/25 bg-violet-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div><div class="text-sm font-black text-white">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-400 mt-1">Manage channels, review detected offers and intelligence reports.</div></div>
             <div class="flex gap-2"><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
           </div>
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             ${subTabs.map((t) => `
-              <button onclick="setScannerSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${scannerSubTab === t.id ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400 hover:text-white"}">
+              <button onclick="setScannerSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${scannerSubTab === t.id ? "violet-grad text-white" : "ds-tab-idle"}">
                 ${t.label}
               </button>
             `).join("")}
@@ -2367,7 +2416,7 @@
         return `
           <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0">
-              <img src="${esc(t.logoUrl || "https://placehold.co/80x80/4c1d95/ffffff?text=DS")}" onerror="this.src='https://placehold.co/80x80/4c1d95/ffffff?text=DS'" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
+              <img src="${esc(t.logoUrl || "https://placehold.co/80x80/1d4ed8/ffffff?text=DS")}" onerror="this.src='https://placehold.co/80x80/1d4ed8/ffffff?text=DS'" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <h4 class="text-xs sm:text-sm font-black text-white truncate">${esc(t.title)}</h4>
@@ -2381,7 +2430,7 @@
                     : ""}
                 </div>
                 <div class="text-[11px] text-slate-400 mt-1">
-                  ${esc(t.sourceName)} • ${esc(sec ? sec.name : "Uncategorized")}${t.subsection ? " / " + esc(t.subsection) : ""} • ${(t.customFields || []).length} proof fields
+                  ${esc(t.sourceName)} • ${esc(sec ? sec.name : "Uncategorized")} • ${(t.customFields || []).length} proof fields
                 </div>
               </div>
             </div>
@@ -2425,7 +2474,7 @@
 
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           ${filters.map((f) => `
-            <button onclick="setTaskFilter('${f}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition ${ui.taskFilter === f ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400 hover:text-white"}">
+            <button onclick="setTaskFilter('${f}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition ${ui.taskFilter === f ? "violet-grad text-white" : "ds-tab-idle"}">
               ${f}
             </button>
           `).join("")}
@@ -2559,6 +2608,7 @@
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-white">Send via Telegram Bot</div>
                 <div class="text-[10px] text-slate-400">${!taskId ? "Dispatch a Task Added alert to bot members when saved" : "Dispatch an updated task alert via Telegram bot when saved"}</div>
+                <input id="tf-bot-btn-text" value="${esc((db.settings && db.settings.botButtonText) || "Open DealScreen")}" placeholder="Bot button title (e.g. Open Offer)" onclick="event.stopPropagation()" class="mt-2 w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] text-slate-900" />
               </div>
             </label>
           </div>
@@ -2589,21 +2639,15 @@
             </div>
           </div>
           <div>
-            <label class="text-[11px] font-bold text-slate-400">Sub-Section</label>
-            <select id="tf-sub" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
-              <option value="">-- None / Select --</option>
-              ${(db.sections.find(s => s.id === (t ? t.sectionId : (db.sections[0] && db.sections[0].id)))?.subsections || []).map(sub => `<option value="${esc(sub)}" ${t && t.subsection === sub ? "selected" : ""}>${esc(sub)}</option>`).join("")}
-            </select>
-            <div class="mt-1.5 flex gap-1.5">
-              <input id="tf-new-sub-input" type="text" placeholder="Add new sub-section..." class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-              <button type="button" onclick="addQuickSubFromTaskModal()" class="px-2.5 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold shrink-0">+ Save</button>
-            </div>
+            <label class="text-[11px] font-bold text-slate-400">Red Alert Ticker (optional)</label>
+            <input id="tf-alert-msg" value="${esc(t ? (t.alertMessage || "") : "")}" placeholder="e.g. Limited slots — hides amount on card" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            <p class="text-[10px] text-slate-500 mt-1">Sliding red message at top-left of offer banner</p>
           </div>
 
           <div>
             <label class="text-[11px] font-bold text-slate-400 block mb-1">Task Logo (Gallery / Photos)</label>
             <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
-              <img id="tf-logo-preview" src="${esc(ui.draftTaskLogo || "https://placehold.co/80x80/4c1d95/ffffff?text=Logo")}" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
+              <img id="tf-logo-preview" src="${esc(ui.draftTaskLogo || "https://placehold.co/80x80/1d4ed8/ffffff?text=Logo")}" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
               <div class="flex-1 flex flex-wrap gap-1.5">
                 <label class="px-3 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold cursor-pointer">
                   <i class="fa-solid fa-image mr-1"></i>Choose Photo
@@ -2617,7 +2661,7 @@
           <div>
             <label class="text-[11px] font-bold text-slate-400 block mb-1">Task Banner (Gallery / Photos)</label>
             <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
-              <img id="tf-banner-preview" src="${esc(ui.draftTaskBanner || "https://placehold.co/160x90/4c1d95/ffffff?text=Banner")}" class="w-16 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
+              <img id="tf-banner-preview" src="${esc(ui.draftTaskBanner || "https://placehold.co/160x90/1d4ed8/ffffff?text=Banner")}" class="w-16 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />
               <div class="flex-1 flex flex-wrap gap-1.5">
                 <label class="px-3 py-1.5 rounded-lg violet-grad text-white text-[11px] font-extrabold cursor-pointer">
                   <i class="fa-solid fa-photo-film mr-1"></i>Choose Photo
@@ -2630,7 +2674,7 @@
 
           <div>
             <label class="text-[11px] font-bold text-slate-400">Fallback Gradient (if no banner photo)</label>
-            <select id="tf-grad" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+            <select id="tf-grad" onchange="updateBannerFallbackPreview()" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
               ${GRADIENT_PRESETS.map((g) => `<option value="${g.id}" ${t && t.bannerGradient === g.id ? "selected" : ""}>${g.label}</option>`).join("")}
             </select>
           </div>
@@ -2639,7 +2683,7 @@
             ${renderLetterEditorBar("tf-fallback-text", null)}
             <textarea id="tf-fallback-text" rows="2" oninput="updateBannerFallbackPreview()" placeholder="Type banner text (supports **bold**, ||spoiler||, > quote)..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(t ? (t.bannerFallbackText || "") : "")}</textarea>
             <div class="text-[10px] font-bold text-violet-400">Live Home Banner Preview</div>
-            <div id="tf-fallback-preview" class="w-full h-28 rounded-2xl flex items-center justify-center px-5 text-center text-white font-black text-sm" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)">Preview text</div>
+            <div id="tf-fallback-preview" class="w-full h-28 rounded-2xl flex items-center justify-center px-5 text-center text-white font-black text-sm" style="background:#334155">Preview text</div>
           </div>
           <div>
             <label class="text-[11px] font-bold text-slate-400">Max Proof Attempts</label>
@@ -2708,6 +2752,17 @@
       renderDraftTaskTags();
       renderDraftSteps();
       renderDraftFields();
+      updateBannerFallbackPreview();
+    };
+
+    window.updateBannerFallbackPreview = function () {
+      const ta = $("tf-fallback-text");
+      const pv = $("tf-fallback-preview");
+      const gradSel = $("tf-grad");
+      if (!pv) return;
+      const flatCols = { violet: "#334155", emerald: "#065f46", rose: "#9f1239", amber: "#92400e", cyan: "#155e75" };
+      pv.style.background = flatCols[(gradSel && gradSel.value) || "violet"] || "#334155";
+      pv.textContent = (ta && ta.value.trim()) ? ta.value.trim() : "Preview text";
     };
 
     window.addDraftStep = function () {
@@ -2764,13 +2819,12 @@
       if (!file) return;
       input.value = "";
       openGalleryCropEditor(file, {
-        title: "Task Logo Frame",
-        caption: "Matches User App task icon (square)",
-        frameW: 160,
-        frameH: 160,
+        title: "Task Logo (1:1 Square)",
+        caption: "Exact User App task logo — 320×320",
+        frameW: 200,
+        frameH: 200,
         outW: 320,
-        outH: 320,
-        radius: "20px"
+        outH: 320
       }, function (dataUrl) {
         ui.draftTaskLogo = dataUrl;
         const prev = $("tf-logo-preview");
@@ -2782,7 +2836,7 @@
     window.clearTaskLogo = function () {
       ui.draftTaskLogo = "";
       const prev = $("tf-logo-preview");
-      if (prev) prev.src = "https://placehold.co/80x80/4c1d95/ffffff?text=Logo";
+      if (prev) prev.src = "https://placehold.co/80x80/1d4ed8/ffffff?text=Logo";
     };
 
     window.handleTaskBannerFile = function (input) {
@@ -2790,13 +2844,12 @@
       if (!file) return;
       input.value = "";
       openGalleryCropEditor(file, {
-        title: "Task Card Banner Frame",
-        caption: "Exact User App home offer banner (640×270)",
-        frameW: 320,
-        frameH: 135,
-        outW: 640,
-        outH: 270,
-        radius: "20px"
+        title: "Offer Card Banner (2.8:1)",
+        caption: "Exact User App offer card banner — 840×300",
+        frameW: 308,
+        frameH: 110,
+        outW: 840,
+        outH: 300
       }, function (dataUrl) {
         ui.draftTaskBanner = dataUrl;
         const prev = $("tf-banner-preview");
@@ -2808,7 +2861,7 @@
     window.clearTaskBanner = function () {
       ui.draftTaskBanner = "";
       const prev = $("tf-banner-preview");
-      if (prev) prev.src = "https://placehold.co/160x90/4c1d95/ffffff?text=Banner";
+      if (prev) prev.src = "https://placehold.co/160x90/1d4ed8/ffffff?text=Banner";
     };
 
     window.addDraftTaskTag = function () {
@@ -2969,6 +3022,7 @@
         title: title,
         sourceName: ($("tf-source").value || "").trim(),
         bannerFallbackText: ($("tf-fallback-text") ? $("tf-fallback-text").value : "").trim(),
+        alertMessage: ($("tf-alert-msg") ? $("tf-alert-msg").value : "").trim(),
         updatedAt: Math.floor(Date.now() / 1000),
         offerType: offerType,
         isPaid: offerType === "paid",
@@ -2978,7 +3032,7 @@
         trending: !!($("tf-trending") && $("tf-trending").checked),
         sectionId: sectionId,
         subjectId: sectionId,
-        subsection: ($("tf-sub").value || "").trim(),
+        subsection: "",
         tags: ui.draftTaskTags.slice(),
         logoUrl: ui.draftTaskLogo || "",
         bannerUrl: ui.draftTaskBanner || "",
@@ -3010,7 +3064,8 @@
           const allIds = getAllBotSubscriberIds();
           const modeLabel = existingId ? "task_updated" : "task_added";
           const alertText = buildTaskAddedMessageText(title, offerType, rewardAmount, redirectUrl, !!existingId);
-          await dispatchBotMessage({ mode: modeLabel, text: alertText, chatIds: allIds });
+          const btnTitle = ($("tf-bot-btn-text") ? $("tf-bot-btn-text").value.trim() : "") || ((db.settings && db.settings.botButtonText) || "Open DealScreen");
+          await dispatchBotMessage({ mode: modeLabel, text: alertText, chatIds: allIds, buttonText: btnTitle });
         }
       } catch (err) {
         if (btn) { btn.disabled = false; btn.textContent = "Save Task"; }
@@ -3037,7 +3092,7 @@
         contentHtml = `
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             ${statuses.map((s) => `
-              <button onclick="setProofFilter('${s}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition ${ui.proofFilter === s ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">
+              <button onclick="setProofFilter('${s}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold capitalize transition ${ui.proofFilter === s ? "violet-grad text-white" : "ds-tab-idle"}">
                 ${s === "hold" ? "On Hold" : s} (${db.proofSubmissions.filter((x) => matchesStatus(x, s)).length})
               </button>
             `).join("")}
@@ -3073,6 +3128,15 @@
                     ${Object.keys(p.answers || {}).length === 0 ? `<div class="text-slate-500">No custom answers.</div>` : Object.entries(p.answers).map(([k, v]) => `
                       <div><span class="text-slate-400">${esc(k)}:</span> <span class="text-white font-bold">${esc(v)}</span></div>
                     `).join("")}
+                    ${Object.keys(p.customImages || {}).length > 0 ? `
+                      <div class="flex flex-wrap gap-2 pt-1.5">
+                        ${Object.entries(p.customImages).map(([k, imgUrl]) => `
+                          <button type="button" onclick="openLightbox('${esc(imgUrl)}')" class="w-20 h-16 rounded-lg overflow-hidden border border-slate-700 relative group" title="${esc(k)}">
+                            <img src="${esc(imgUrl)}" alt="${esc(k)}" class="w-full h-full object-cover" />
+                          </button>
+                        `).join("")}
+                      </div>
+                    ` : ""}
                     ${p.rejectReason ? `<div class="text-rose-400 pt-1"><strong>Reason:</strong> ${esc(p.rejectReason)}</div>` : ""}
                   </div>
                 </div>
@@ -3098,7 +3162,7 @@
                 ` : ""}
 
                 <div class="flex flex-wrap gap-2 pt-1">
-                  <button onclick="updateProofStatus('${esc(p.id)}', 'approved')" class="px-3.5 py-2 rounded-xl emerald-grad text-white text-xs font-extrabold"><i class="fa-solid fa-check mr-1"></i>Approve &amp; Credit</button>
+                  <button onclick="openApproveProofModal('${esc(p.id)}')" class="px-3.5 py-2 rounded-xl emerald-grad text-white text-xs font-extrabold"><i class="fa-solid fa-check mr-1"></i>Approve &amp; Credit</button>
                   <button onclick="openRejectProofModal('${esc(p.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-extrabold"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>
                   <button onclick="updateProofStatus('${esc(p.id)}', 'hold')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 text-xs font-extrabold"><i class="fa-solid fa-pause mr-1"></i>Hold</button>
                 </div>
@@ -3164,6 +3228,10 @@
                 <input id="ws-fee" type="number" value="${ws.feePercent}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
               </div>
               <div class="sm:col-span-3">
+                <label class="text-[11px] font-bold text-slate-400">Estimated Payout Time (shown in popup)</label>
+                <input id="ws-payout-time" value="${esc(ws.payoutTime || "2–12 hours")}" placeholder="e.g. 2–12 hours" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              </div>
+              <div class="sm:col-span-3">
                 <label class="text-[11px] font-bold text-slate-400">Custom Withdrawal Notice</label>
                 <textarea id="ws-notice" rows="2" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(ws.notice)}</textarea>
               </div>
@@ -3197,7 +3265,7 @@
                 ${w.status === "pending" ? `
                   <div class="flex flex-wrap gap-2">
                     <button onclick="openApprovePayoutModal('${esc(w.id)}')" class="px-3.5 py-2 rounded-xl emerald-grad text-white text-xs font-extrabold">Approve &amp; Mark Paid</button>
-                    <button onclick="rejectPayout('${esc(w.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-extrabold">Reject &amp; Refund</button>
+                    <button onclick="openRejectPayoutModal('${esc(w.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-extrabold">Reject</button>
                   </div>
                 ` : ""}
               </div>
@@ -3209,7 +3277,7 @@
       el.innerHTML = `
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           ${tabs.map((t) => `
-            <button onclick="setApprovalsSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${ui.approvalsSubTab === t.id ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400 hover:text-white"}">
+            <button onclick="setApprovalsSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${ui.approvalsSubTab === t.id ? "violet-grad text-white" : "ds-tab-idle"}">
               ${t.label}
             </button>
           `).join("")}
@@ -3218,29 +3286,64 @@
       `;
     }
 
-    window.updateProofStatus = async function (id, status) {
+    window.openApproveProofModal = function (id) {
+      const p = db.proofSubmissions.find((x) => x.id === id);
+      if (!p) return;
+      const defaultMsg = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.taskApproved) || "Awesome work! Your task proof has been approved.";
+      openModal("Approve Task Proof", `
+        <div class="space-y-2.5">
+          <div class="text-xs text-slate-600">Approve <strong>${esc(p.taskTitle)}</strong> for ${esc(p.userName)} (<strong>₹${p.rewardAmount}</strong>).</div>
+          <label class="text-xs font-medium text-slate-700 block">Optional good-vibe message (leave blank to use default)</label>
+          <input id="app-proof-note" placeholder="${esc(defaultMsg)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">Cancel</button>
+        <button onclick="confirmApproveProof('${esc(id)}')" class="px-4 py-2 rounded-xl emerald-grad text-white text-xs font-semibold">Approve &amp; Credit</button>
+      `);
+    };
+
+    window.confirmApproveProof = async function (id) {
+      const note = ($("app-proof-note") ? $("app-proof-note").value.trim() : "");
+      closeModal();
+      await window.updateProofStatus(id, "approved", note);
+    };
+
+    window.updateProofStatus = async function (id, status, customApproveNote) {
       const p = db.proofSubmissions.find((x) => x.id === id);
       if (!p) return;
       const wasApproved = p.status === "approved";
       const refChk = $("ref-comm-chk-" + id);
       const shouldCreditReferral = !!(refChk && refChk.checked);
+      const defaultApprove = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.taskApproved) || "Awesome work! Your task proof has been approved.";
 
       try {
-        await updateDoc(doc(firestore, "submissions", id), {
-          status: status,
-          rejectReason: status === "approved" ? "Proof verified! Tap Withdraw to claim your reward." : (p.rejectReason || "")
+        let freshlyApproved = false;
+        await runTransaction(firestore, async (tx) => {
+          const subRef = doc(firestore, "submissions", id);
+          const subSnap = await tx.get(subRef);
+          if (!subSnap.exists()) throw new Error("Submission not found.");
+          const curStatus = subSnap.data().status;
+          const userRef = (status === "approved" && curStatus !== "approved" && p.uid) ? doc(firestore, "users", p.uid) : null;
+          const userSnap = userRef ? await tx.get(userRef) : null;
+
+          tx.update(subRef, {
+            status: status,
+            rejectReason: status === "approved" ? (customApproveNote || defaultApprove) : (p.rejectReason || "")
+          });
+
+          if (userRef && userSnap && userSnap.exists()) {
+            const amt = Number(p.rewardAmount) || 0;
+            tx.update(userRef, {
+              wallet: increment(amt),
+              totalEarned: increment(amt),
+              tasksDone: increment(1),
+              activity: arrayUnion(`Approved ${p.taskTitle} (+₹${amt})`)
+            });
+            freshlyApproved = true;
+          }
         });
 
-        if (status === "approved" && !wasApproved && p.uid) {
-          const userRef = doc(firestore, "users", p.uid);
-          const userSnap = await getDoc(userRef);
-          if (userSnap.exists()) {
-            await updateDoc(userRef, {
-              wallet: increment(Number(p.rewardAmount) || 0),
-              tasksDone: increment(1),
-              activity: arrayUnion(`Approved ${p.taskTitle} (+₹${p.rewardAmount})`)
-            });
-          }
+        if (freshlyApproved && !wasApproved && p.uid) {
 
           if (shouldCreditReferral) {
             try {
@@ -3260,6 +3363,7 @@
                   if (referrerSnap.exists()) {
                     await updateDoc(referrerRef, {
                       referralBalance: increment(commission),
+                      totalEarned: increment(commission),
                       activity: arrayUnion(`Referral commission +₹${commission} (${p.userName || p.uid})`)
                     });
                   }
@@ -3336,17 +3440,27 @@
       db.withdrawalSettings.minAmount = Number($("ws-min").value) || 0;
       db.withdrawalSettings.maxAmount = Number($("ws-max").value) || 0;
       db.withdrawalSettings.feePercent = Number($("ws-fee").value) || 0;
+      db.withdrawalSettings.payoutTime = ($("ws-payout-time") ? $("ws-payout-time").value : "").trim() || "2–12 hours";
       db.withdrawalSettings.notice = ($("ws-notice").value || "").trim();
       await saveConfigToFirestore();
       showToast("Withdrawal settings saved");
     };
 
     window.openApprovePayoutModal = function (id) {
+      const defaultMsg = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.withdrawalApproved) || "Great news! Your withdrawal has been sent successfully.";
       openModal("Approve & Mark Paid", `
-        <label class="text-xs font-bold text-slate-300">UTR / Transaction Reference ID</label>
-        <input id="payout-utr" placeholder="e.g. UTR4128990123" class="mt-1.5 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-slate-600">UTR / Transaction Reference ID</label>
+            <input id="payout-utr" placeholder="e.g. UTR4128990123" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-600">Optional Approval Note (leave blank for default)</label>
+            <input id="payout-approve-note" placeholder="${esc(defaultMsg)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
       `, `
-        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
         <button onclick="confirmApprovePayout('${esc(id)}')" class="px-4 py-2 rounded-xl emerald-grad text-white text-xs font-extrabold">Mark Paid</button>
       `);
     };
@@ -3354,53 +3468,131 @@
     window.confirmApprovePayout = async function (id) {
       const w = db.withdrawalRequests.find((x) => x.id === id);
       if (!w) return;
-      const utr = ($("payout-utr").value || "").trim() || ("PAID-" + Date.now().toString().slice(-6));
-      try {
-        await updateDoc(doc(firestore, "withdrawals", id), {
-          status: "paid",
-          utr: utr
-        });
-        if (w.type === "referral" && w.uid) {
-          const userRef = doc(firestore, "users", w.uid);
-          const uSnap = await getDoc(userRef);
-          if (uSnap.exists()) {
-            const curRefBal = Number(uSnap.data().referralBalance) || 0;
-            await updateDoc(userRef, {
-              referralBalance: Math.max(0, curRefBal - (Number(w.amount) || 0)),
-              activity: arrayUnion(`Referral withdrawal ₹${w.amount} paid (UTR: ${utr})`)
-            });
-          }
-        } else if (w.submissionId) {
-          await updateDoc(doc(firestore, "submissions", w.submissionId), {
-            status: "completed"
-          });
-        }
+      if (w.status !== "pending") {
         closeModal();
-        showToast("Payout marked as paid");
+        showToast("This payout has already been processed", "error");
+        return;
+      }
+      const utr = ($("payout-utr").value || "").trim() || ("PAID-" + Date.now().toString().slice(-6));
+      const defaultMsg = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.withdrawalApproved) || "Great news! Your withdrawal has been sent successfully.";
+      const approveNote = ($("payout-approve-note") ? $("payout-approve-note").value.trim() : "") || defaultMsg;
+      try {
+        await runTransaction(firestore, async (tx) => {
+          const wdRef = doc(firestore, "withdrawals", id);
+          const wdSnap = await tx.get(wdRef);
+          if (!wdSnap.exists()) throw new Error("Withdrawal request not found.");
+          const wdData = wdSnap.data() || {};
+          if (wdData.status !== "pending") throw new Error("Already processed.");
+
+          const amt = Number(wdData.amount != null ? wdData.amount : w.amount) || 0;
+          const uid = wdData.uid || w.uid;
+          const wdType = wdData.type || w.type || "task";
+          const subId = wdData.submissionId || w.submissionId || "";
+
+          const userRef = uid ? doc(firestore, "users", uid) : null;
+          const uSnap = userRef ? await tx.get(userRef) : null;
+          const subRef = (wdType !== "referral" && subId) ? doc(firestore, "submissions", subId) : null;
+          const subSnap = subRef ? await tx.get(subRef) : null;
+
+          tx.update(wdRef, {
+            status: "paid",
+            utr: utr,
+            approveNote: approveNote
+          });
+
+          if (wdType === "referral") {
+            if (userRef && uSnap && uSnap.exists()) {
+              const curRefBal = Number(uSnap.data().referralBalance) || 0;
+              tx.update(userRef, {
+                referralBalance: Math.max(0, curRefBal - amt),
+                activity: arrayUnion(`Referral withdrawal ₹${amt} paid (UTR: ${utr})`)
+              });
+            }
+          } else {
+            if (userRef && uSnap && uSnap.exists()) {
+              const curWallet = Number(uSnap.data().wallet) || 0;
+              tx.update(userRef, {
+                wallet: Math.max(0, curWallet - amt),
+                activity: arrayUnion(`Task withdrawal ₹${amt} paid (UTR: ${utr})`)
+              });
+            }
+            if (subRef && subSnap && subSnap.exists()) {
+              tx.update(subRef, { status: "completed" });
+            }
+          }
+        });
+        closeModal();
+        showToast("Payout marked as paid & balance deducted");
       } catch (err) {
         showToast("Payout update failed: " + err.message, "error");
       }
     };
 
+    window.openRejectPayoutModal = function (id) {
+      const defaultMsg = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.withdrawalRejected) || "Your withdrawal request could not be processed. Please check your payout details.";
+      openModal("Reject Payout Request", `
+        <div class="space-y-2">
+          <div class="text-[11px] text-slate-500">Rejecting returns this reward to the user's available Wallet balance so they can resubmit.</div>
+          <label class="text-xs font-bold text-slate-600 block">Optional Rejection Reason (leave blank for default)</label>
+          <input id="payout-reject-note" placeholder="${esc(defaultMsg)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button onclick="rejectPayout('${esc(id)}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Reject Payout</button>
+      `);
+    };
+
     window.rejectPayout = async function (id) {
       const w = db.withdrawalRequests.find((x) => x.id === id);
       if (!w) return;
+      if (w.status !== "pending") {
+        closeModal();
+        showToast("This payout has already been processed", "error");
+        return;
+      }
+      const defaultMsg = (db.settings && db.settings.defaultMessages && db.settings.defaultMessages.withdrawalRejected) || "Your withdrawal request could not be processed. Please check your payout details.";
+      const reason = ($("payout-reject-note") ? $("payout-reject-note").value.trim() : "") || defaultMsg;
+      closeModal();
       try {
-        await updateDoc(doc(firestore, "withdrawals", id), {
-          status: "rejected",
-          rejectReason: "Rejected & refunded"
-        });
-        if (w.uid && w.type !== "referral") {
-          const userRef = doc(firestore, "users", w.uid);
-          const snap = await getDoc(userRef);
-          if (snap.exists()) {
-            await updateDoc(userRef, {
-              wallet: increment(Number(w.amount) || 0),
-              activity: arrayUnion(`Payout rejected & ₹${w.amount} refunded`)
+        await runTransaction(firestore, async (tx) => {
+          const wdRef = doc(firestore, "withdrawals", id);
+          const wdSnap = await tx.get(wdRef);
+          if (!wdSnap.exists()) throw new Error("Withdrawal request not found.");
+          const wdData = wdSnap.data() || {};
+          if (wdData.status !== "pending") throw new Error("Already processed.");
+
+          const amt = Number(wdData.amount != null ? wdData.amount : w.amount) || 0;
+          const uid = wdData.uid || w.uid;
+          const wdType = wdData.type || w.type || "task";
+          const subId = wdData.submissionId || w.submissionId || "";
+
+          const userRef = uid ? doc(firestore, "users", uid) : null;
+          const uSnap = userRef ? await tx.get(userRef) : null;
+          const subRef = (wdType !== "referral" && subId) ? doc(firestore, "submissions", subId) : null;
+          const subSnap = subRef ? await tx.get(subRef) : null;
+
+          tx.update(wdRef, {
+            status: "rejected",
+            rejectReason: reason
+          });
+
+          // Wallet / referralBalance is only deducted on Paid, so do NOT increment here.
+          if (userRef && uSnap && uSnap.exists()) {
+            const label = wdType === "referral" ? "Referral payout" : "Payout";
+            tx.update(userRef, {
+              activity: arrayUnion(`${label} rejected — ₹${amt} returned to available balance`)
             });
           }
-        }
-        showToast("Payout rejected");
+
+          if (subRef && subSnap && subSnap.exists() && subSnap.data().status === "withdraw_requested") {
+            tx.update(subRef, {
+              status: "approved",
+              withdrawMethod: "",
+              withdrawDetails: ""
+            });
+          }
+        });
+        showToast("Payout rejected & reward returned to available");
       } catch (err) {
         showToast("Reject failed: " + err.message, "error");
       }
@@ -3458,7 +3650,7 @@
           </div>
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
             ${["all", "pending", "completed", "rejected"].map((f) => `
-              <button onclick="setReferralFilter('${f}')" class="px-3.5 py-2 rounded-xl text-xs font-bold capitalize transition ${ui.referralFilter === f ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">
+              <button onclick="setReferralFilter('${f}')" class="px-3.5 py-2 rounded-xl text-xs font-bold capitalize transition ${ui.referralFilter === f ? "violet-grad text-white" : "ds-tab-idle"}">
                 ${f === "completed" ? "Credited" : f}
               </button>
             `).join("")}
@@ -3521,7 +3713,7 @@
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${w.status === "paid" ? "bg-emerald-500/20 text-emerald-400" : w.status === "rejected" ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"}">${esc(w.status)}</span>
                 ${w.status === "pending" ? `
                   <button onclick="openApprovePayoutModal('${esc(w.id)}')" class="px-3 py-1.5 rounded-xl emerald-grad text-white text-xs font-extrabold">Mark Paid</button>
-                  <button onclick="rejectPayout('${esc(w.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-extrabold">Reject</button>
+                  <button onclick="openRejectPayoutModal('${esc(w.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-extrabold">Reject</button>
                 ` : ""}
               </div>
             </div>
@@ -3551,6 +3743,7 @@
         if (referrerSnap.exists()) {
           await updateDoc(referrerRef, {
             referralBalance: increment(commission),
+            totalEarned: increment(commission),
             activity: arrayUnion(`Referral commission +₹${commission} (${r.referredName || r.referredUid})`)
           });
         }
@@ -3592,13 +3785,14 @@
       return `${heading}\n<b>${esc(cleanTitle)}</b>\n${rewardLine}${linkLine}\nOpen DealScreen to complete and claim.`;
     }
 
-    async function recordBotMessageJobInFirestore({ mode, text, chatIds, sent, failed, status }) {
+    async function recordBotMessageJobInFirestore({ mode, text, chatIds, buttonText, sent, failed, status }) {
       try {
         const now = Date.now();
         await addDoc(collection(firestore, "bot_messages"), {
           mode: mode || "targeted",
           status: status || "queued",
           text: String(text || "").trim(),
+          buttonText: String(buttonText || ((db.settings && db.settings.botButtonText) || "Open DealScreen")).trim(),
           chatIds: Array.isArray(chatIds) ? chatIds : [],
           recipientCount: Array.isArray(chatIds) ? chatIds.length : 0,
           sent: Number(sent) || 0,
@@ -3611,8 +3805,9 @@
       }
     }
 
-    async function dispatchBotMessage({ mode, text, chatIds }) {
+    async function dispatchBotMessage({ mode, text, chatIds, buttonText }) {
       const cleanText = String(text || "").trim();
+      const btnLabel = String(buttonText || ((db.settings && db.settings.botButtonText) || "Open DealScreen")).trim() || "Open DealScreen";
       const ids = Array.from(new Set(
         (Array.isArray(chatIds) ? chatIds : [])
           .map((x) => String(x || "").replace(/^tg_/, "").trim())
@@ -3636,6 +3831,7 @@
         await recordBotMessageJobInFirestore({
           mode,
           text: cleanText,
+          buttonText: btnLabel,
           chatIds: ids,
           sent: 0,
           failed: 0,
@@ -3654,6 +3850,7 @@
             adminSecret: secret,
             text: cleanText,
             miniAppUrl: miniAppUrl,
+            buttonText: btnLabel,
             chatIds: ids
           })
         });
@@ -3662,6 +3859,7 @@
           await recordBotMessageJobInFirestore({
             mode,
             text: cleanText,
+            buttonText: btnLabel,
             chatIds: ids,
             sent: 0,
             failed: ids.length,
@@ -3675,6 +3873,7 @@
         await recordBotMessageJobInFirestore({
           mode,
           text: cleanText,
+          buttonText: btnLabel,
           chatIds: ids,
           sent,
           failed,
@@ -3686,6 +3885,7 @@
         await recordBotMessageJobInFirestore({
           mode,
           text: cleanText,
+          buttonText: btnLabel,
           chatIds: ids,
           sent: 0,
           failed: ids.length,
@@ -3743,6 +3943,7 @@
               <span class="text-xs font-extrabold text-white">Send via Telegram Bot</span>
             </label>
 
+            <input id="bm-task-btn-text" value="${esc((db.settings && db.settings.botButtonText) || "Open DealScreen")}" placeholder="Button title (e.g. Open Task)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
             <button id="bm-send-task-btn" onclick="sendTaskAddedBotAlert()" class="w-full py-2.5 rounded-xl emerald-grad text-white text-xs font-extrabold shadow-md">
               <i class="fa-solid fa-paper-plane mr-1.5"></i>Send Task Alert (${subscriberIds.length})
             </button>
@@ -3782,6 +3983,7 @@
               <span class="text-xs font-extrabold text-white">Send via Telegram Bot</span>
             </label>
 
+            <input id="bm-specific-btn-text" value="${esc((db.settings && db.settings.botButtonText) || "Open DealScreen")}" placeholder="Button title (e.g. Open DealScreen)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
             <button id="bm-send-specific-btn" onclick="sendSpecificUsersBotMessage()" class="w-full py-2.5 rounded-xl violet-grad text-white text-xs font-extrabold shadow-md">
               <i class="fa-solid fa-paper-plane mr-1.5"></i>Send to Specific User(s)
             </button>
@@ -3809,6 +4011,7 @@
                 <span class="text-xs font-extrabold text-white">Send via Telegram Bot</span>
               </label>
               <div id="bm-broadcast-status" class="text-[11px] text-slate-400 font-semibold">Ready to send to ${subscriberIds.length} member(s).</div>
+              <input id="bm-broadcast-btn-text" value="${esc((db.settings && db.settings.botButtonText) || "Open DealScreen")}" placeholder="Button title (e.g. View Offers)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
               <button id="bm-send-broadcast-btn" onclick="sendBroadcastAllBotMessage()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold shadow-md transition">
                 <i class="fa-solid fa-tower-broadcast mr-1.5"></i>Send to Every Member (${subscriberIds.length})
               </button>
@@ -3830,7 +4033,7 @@
                       <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 text-[10px] font-black uppercase">${esc(log.mode)}</span>
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${log.status === "sent" ? "bg-emerald-500/15 text-emerald-400" : log.status === "failed" || log.status === "error" ? "bg-rose-500/15 text-rose-400" : "bg-amber-500/15 text-amber-400"}">${esc(log.status)}</span>
-                        <span class="text-[10px] text-slate-400 font-semibold">${log.recipientCount} recipient(s)${log.sent ? " • " + log.sent + " sent" : ""}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold">${log.recipientCount} recipient(s)${log.sent ? " • " + log.sent + " sent" : ""} • Btn: ${esc(log.buttonText || "Open DealScreen")}</span>
                       </div>
                       <div class="text-xs text-slate-200 mt-1 line-clamp-2">${esc(log.text)}</div>
                     </div>
@@ -3880,7 +4083,7 @@
       const text = ($("bm-task-msg") && $("bm-task-msg").value) || "";
       const recipients = getAllBotSubscriberIds();
       if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
-      await dispatchBotMessage({ mode: "task_added", text, chatIds: recipients });
+      await dispatchBotMessage({ mode: "task_added", text, chatIds: recipients, buttonText: ($("bm-task-btn-text")?.value || "").trim() });
       if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1.5"></i>Send Task Alert (${recipients.length})`; }
     };
 
@@ -3901,7 +4104,7 @@
         return;
       }
       if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
-      await dispatchBotMessage({ mode: "targeted", text, chatIds: ids });
+      await dispatchBotMessage({ mode: "targeted", text, chatIds: ids, buttonText: ($("bm-specific-btn-text")?.value || "").trim() });
       if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1.5"></i>Send to Specific User(s)`; }
     };
 
@@ -3917,7 +4120,7 @@
       const recipients = getAllBotSubscriberIds();
       if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
       if (statusEl) statusEl.textContent = `Sending to ${recipients.length} member(s)...`;
-      const res = await dispatchBotMessage({ mode: "broadcast_all", text, chatIds: recipients });
+      const res = await dispatchBotMessage({ mode: "broadcast_all", text, chatIds: recipients, buttonText: ($("bm-broadcast-btn-text")?.value || "").trim() });
       if (statusEl) {
         statusEl.textContent = res.ok
           ? (res.queued ? `Queued in Firestore for ${recipients.length} member(s).` : `Last send: ${res.sent} sent, ${res.failed} failed.`)
@@ -3930,7 +4133,7 @@
       const subTabs = [
         { id: "brand", label: "Branding & Headings" },
         { id: "banners", label: "Trending Banners" },
-        { id: "sections", label: "Sections & Sub-Sections" },
+        { id: "sections", label: "Categories" },
         { id: "legal", label: "Terms & Privacy" }
       ];
 
@@ -3979,6 +4182,10 @@
               <div>
                 <label class="text-[11px] font-bold text-slate-400">Profile Tab Label</label>
                 <input id="br-profile" value="${esc(b.profileTabLabel)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-[11px] font-bold text-slate-400">Homepage Blue Info Strip Text (below carousel)</label>
+                <input id="br-banner-info" value="${esc(b.homeBannerInfoText || "Explore offers and choose the ones that match your interests.")}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
               </div>
               <div class="sm:col-span-2">
                 <label class="text-[11px] font-bold text-slate-400">Started Task Return Banner Text</label>
@@ -4046,9 +4253,7 @@
               <input id="new-sec-name" type="text" placeholder="Type category (e.g. Banks & Finance, Refer & Earn, UPI Offers)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault(); addSection();}"
                 class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-              <input id="new-sec-subs" type="text" placeholder="Sub-sections (optional, comma separated)"
-                onkeydown="if(event.key==='Enter'){event.preventDefault(); addSection();}"
-                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+
               <button type="button" onclick="addSection()" class="px-4 py-2.5 rounded-xl violet-grad text-white text-xs font-extrabold shrink-0">+ Add Category</button>
             </div>
           </div>
@@ -4067,15 +4272,7 @@
                     <button onclick="deleteSection(${idx})" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>
                   </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  ${(s.subsections || []).map((sub, sIdx) => `
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-slate-300">
-                      ${esc(sub)}
-                      <button onclick="deleteSubsection(${idx}, ${sIdx})" class="text-slate-500 hover:text-rose-400"><i class="fa-solid fa-xmark text-[9px]"></i></button>
-                    </span>
-                  `).join("")}
-                  <button onclick="openAddSubModal(${idx})" class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 text-[11px] font-bold">+ Sub</button>
-                </div>
+
               </div>
             `).join("")}
           </div>
@@ -4085,8 +4282,8 @@
         body = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex gap-1.5">
-              <button onclick="setLegalType('terms')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.legalType === "terms" ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">Terms &amp; Conditions</button>
-              <button onclick="setLegalType('privacy')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.legalType === "privacy" ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">Privacy Policy</button>
+              <button onclick="setLegalType('terms')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.legalType === "terms" ? "violet-grad text-white" : "ds-tab-idle"}">Terms &amp; Conditions</button>
+              <button onclick="setLegalType('privacy')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.legalType === "privacy" ? "violet-grad text-white" : "ds-tab-idle"}">Privacy Policy</button>
             </div>
             <button onclick="openLegalModal(null)" class="px-3.5 py-1.5 rounded-xl violet-grad text-white text-xs font-extrabold">+ Add Clause</button>
           </div>
@@ -4112,7 +4309,7 @@
       el.innerHTML = `
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           ${subTabs.map((t) => `
-            <button onclick="setBrandingSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${ui.brandingSubTab === t.id ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400 hover:text-white"}">
+            <button onclick="setBrandingSubTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${ui.brandingSubTab === t.id ? "violet-grad text-white" : "ds-tab-idle"}">
               ${t.label}
             </button>
           `).join("")}
@@ -4126,13 +4323,12 @@
       if (!file) return;
       input.value = "";
       openGalleryCropEditor(file, {
-        title: "App Logo Frame",
-        caption: "Matches User App header & welcome icon",
-        frameW: 160,
-        frameH: 160,
+        title: "App Logo (1:1 Square)",
+        caption: "Exact User App header & welcome icon — 320×320",
+        frameW: 200,
+        frameH: 200,
         outW: 320,
-        outH: 320,
-        radius: "24px"
+        outH: 320
       }, async function (dataUrl) {
         db.branding.logoUrl = dataUrl;
         const prev = $("br-logo-preview");
@@ -4158,6 +4354,7 @@
         exploreTabLabel: ($("br-explore").value || "").trim() || "Explore",
         profileTabLabel: ($("br-profile").value || "").trim() || "Profile",
         startedReturnBanner: ($("br-return").value || "").trim(),
+        homeBannerInfoText: ($("br-banner-info") ? $("br-banner-info").value : "").trim() || "Explore offers and choose the ones that match your interests.",
         welcomeTagline: ($("br-welcome-tagline").value || "").trim() || "Curated offers & instant rewards",
         welcomeSpinnerColor: ($("br-spinner-color") && $("br-spinner-color").value) || "#6ee7b7"
       };
@@ -4173,9 +4370,10 @@
           <input id="bn-title" value="${esc(bn ? bn.title : "")}" placeholder="Banner Title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           <input id="bn-sub" value="${esc(bn ? bn.subtitle : "")}" placeholder="Subtitle" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           <input id="bn-badge" value="${esc(bn ? (bn.badge || "TRENDING") : "TRENDING")}" placeholder="Badge Label (e.g. TRENDING, HOT)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+          <input id="bn-alert-msg" value="${esc(bn ? (bn.alertMessage || "") : "")}" placeholder="Optional red sliding alert ticker (top-left of banner)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2.5">
             <div class="text-[11px] font-bold text-slate-400">Banner Photo (Upload from Gallery / Photos)</div>
-            <img id="bn-img-preview" src="${esc(ui.draftBannerImg || "https://placehold.co/600x240/4c1d95/ffffff?text=Upload+Banner+Photo")}" class="w-full h-32 rounded-xl object-cover border border-slate-700" />
+            <img id="bn-img-preview" src="${esc(ui.draftBannerImg || "https://placehold.co/600x240/1d4ed8/ffffff?text=Upload+Banner+Photo")}" class="w-full h-32 rounded-xl object-cover border border-slate-700" />
             <div class="flex items-center gap-2">
               <label class="px-3.5 py-2 rounded-xl violet-grad text-white text-xs font-extrabold cursor-pointer">
                 <i class="fa-solid fa-photo-film mr-1.5"></i>Choose Photo
@@ -4207,13 +4405,12 @@
       if (!file) return;
       input.value = "";
       openGalleryCropEditor(file, {
-        title: "Trending Banner Frame",
-        caption: "Matches User App home carousel banner",
-        frameW: 320,
-        frameH: 123,
-        outW: 640,
-        outH: 246,
-        radius: "20px"
+        title: "Carousel Banner (3:1)",
+        caption: "Exact User App top banner — 900×300",
+        frameW: 300,
+        frameH: 100,
+        outW: 900,
+        outH: 300
       }, function (dataUrl) {
         ui.draftBannerImg = dataUrl;
         const prev = $("bn-img-preview");
@@ -4225,7 +4422,7 @@
     window.clearPromoBannerImg = function () {
       ui.draftBannerImg = "";
       const prev = $("bn-img-preview");
-      if (prev) prev.src = "https://placehold.co/600x240/4c1d95/ffffff?text=Upload+Banner+Photo";
+      if (prev) prev.src = "https://placehold.co/600x240/1d4ed8/ffffff?text=Upload+Banner+Photo";
     };
 
     window.saveBanner = async function (id) {
@@ -4237,6 +4434,7 @@
         title,
         subtitle: ($("bn-sub").value || "").trim(),
         badge: ($("bn-badge").value || "").trim() || "TRENDING",
+        alertMessage: ($("bn-alert-msg") ? $("bn-alert-msg").value : "").trim(),
         imageUrl: ui.draftBannerImg || "",
         gradient: $("bn-grad").value,
         linkType: "task",
@@ -4265,8 +4463,7 @@
     window.addSection = async function () {
       const name = ($("new-sec-name").value || "").trim();
       if (!name) return;
-      const subs = ($("new-sec-subs").value || "").split(",").map((x) => x.trim()).filter(Boolean);
-      db.sections.push({ id: "sec_" + Date.now(), name, visible: true, subsections: subs });
+      db.sections.push({ id: "sec_" + Date.now(), name, visible: true, subsections: [] });
       await saveConfigToFirestore();
       showToast("Section added");
     };
@@ -4282,26 +4479,6 @@
       await saveConfigToFirestore();
       showToast(`Category "${name}" added`);
       if (ui.tab === "tasks") renderCurrentTab();
-    };
-
-    window.addQuickSubFromTaskModal = async function () {
-      const inp = $("tf-new-sub-input");
-      const secId = $("tf-section")?.value;
-      const subSel = $("tf-sub");
-      const name = (inp?.value || "").trim();
-      if (!name || !secId) return;
-      const sec = db.sections.find((s) => s.id === secId);
-      if (!sec) return;
-      if (!Array.isArray(sec.subsections)) sec.subsections = [];
-      if (!sec.subsections.includes(name)) sec.subsections.push(name);
-      inp.value = "";
-      if (subSel) {
-        const opt = document.createElement("option");
-        opt.value = name; opt.textContent = name; opt.selected = true;
-        subSel.appendChild(opt);
-      }
-      await saveConfigToFirestore();
-      showToast(`Sub-section "${name}" saved`);
     };
 
     window.addQuickCategoryFromTaskModal = async function () {
@@ -4329,24 +4506,6 @@
       if (t < 0 || t >= db.sections.length) return;
       [db.sections[idx], db.sections[t]] = [db.sections[t], db.sections[idx]];
       await saveConfigToFirestore();
-    };
-
-    window.openAddSubModal = function (secIdx) {
-      openModal("Add Sub-Section", `
-        <input id="add-sub-val" placeholder="Sub-section name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-      `, `
-        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
-        <button onclick="confirmAddSub(${secIdx})" class="px-4 py-2 rounded-xl violet-grad text-white text-xs font-extrabold">Add</button>
-      `);
-    };
-
-    window.confirmAddSub = async function (secIdx) {
-      const val = ($("add-sub-val").value || "").trim();
-      if (val && db.sections[secIdx]) {
-        db.sections[secIdx].subsections.push(val);
-        await saveConfigToFirestore();
-      }
-      closeModal();
     };
 
     window.openLegalModal = function (idx) {
@@ -4457,8 +4616,8 @@
               class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#121826] border border-slate-800 text-xs text-white" />
           </div>
           <div class="flex gap-1.5">
-            <button onclick="setUserFilter('active')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${ui.userFilter === "active" ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">Active (${activeCount})</button>
-            <button onclick="setUserFilter('blocked')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${ui.userFilter === "blocked" ? "violet-grad text-white" : "bg-[#121826] border border-slate-800 text-slate-400"}">Blocked (${blockedCount})</button>
+            <button onclick="setUserFilter('active')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${ui.userFilter === "active" ? "violet-grad text-white" : "ds-tab-idle"}">Active (${activeCount})</button>
+            <button onclick="setUserFilter('blocked')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${ui.userFilter === "blocked" ? "violet-grad text-white" : "ds-tab-idle"}">Blocked (${blockedCount})</button>
           </div>
         </div>
 
@@ -4619,6 +4778,10 @@
                 <label class="text-[11px] font-bold text-slate-400">Mini App Button Link</label>
                 <input id="st-bot-app-url" value="${esc(s.botMiniAppUrl || "https://t.me/Dealsscreenbot")}" placeholder="https://t.me/Dealsscreenbot" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
               </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-400">Default Bot Button Title</label>
+                <input id="st-bot-btn-text" value="${esc(s.botButtonText || "Open DealScreen")}" placeholder="Open DealScreen" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              </div>
             </div>
 
             <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3">
@@ -4645,6 +4808,38 @@
                   </label>
                 </div>
               `).join("")}
+            </div>
+
+            <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black text-white">Homepage Auto-Hide Timers (Non-Paid)</h3>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="text-[10px] font-bold text-slate-500">Hide after (hrs)
+                  <input id="st-tm-hide" type="number" min="1" value="${parseTimerVal(s.taskTimers && s.taskTimers.hideHours, 72, 1)}" class="mt-1 w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
+                </label>
+                <label class="text-[10px] font-bold text-slate-500">1st click +hrs
+                  <input id="st-tm-ret" type="number" min="0" value="${parseTimerVal(s.taskTimers && s.taskTimers.firstReturnBonusHours, 24, 0)}" class="mt-1 w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
+                </label>
+                <label class="text-[10px] font-bold text-slate-500">Restart +hrs
+                  <input id="st-tm-rst" type="number" min="0" value="${parseTimerVal(s.taskTimers && s.taskTimers.restartBonusHours, 48, 0)}" class="mt-1 w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-2.5">
+              <h3 class="text-sm font-black text-white">Default First-Time Popup Messages</h3>
+              <p class="text-[10px] text-slate-500">Used when no custom note is typed (avoid using the word "admin")</p>
+              <label class="block text-[10px] font-bold text-slate-500">Task Approved (good vibe)
+                <input id="st-dm-ta" value="${esc((s.defaultMessages && s.defaultMessages.taskApproved) || "Awesome work! Your task proof has been approved.")}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </label>
+              <label class="block text-[10px] font-bold text-slate-500">Withdrawal Approved (good vibe)
+                <input id="st-dm-wa" value="${esc((s.defaultMessages && s.defaultMessages.withdrawalApproved) || "Great news! Your withdrawal has been sent successfully.")}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </label>
+              <label class="block text-[10px] font-bold text-slate-500">Task Rejected (simple reason)
+                <input id="st-dm-tr" value="${esc((s.defaultMessages && s.defaultMessages.taskRejected) || "Your proof could not be verified. Please review the steps and try again.")}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </label>
+              <label class="block text-[10px] font-bold text-slate-500">Withdrawal Rejected (simple reason)
+                <input id="st-dm-wr" value="${esc((s.defaultMessages && s.defaultMessages.withdrawalRejected) || "Your withdrawal request could not be processed. Please check your payout details.")}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </label>
             </div>
 
             <button onclick="saveAllSettings()" class="w-full py-3 rounded-2xl violet-grad hover:opacity-95 text-white text-xs font-extrabold shadow-lg shadow-violet-950/40 transition">
@@ -4697,6 +4892,18 @@
         botWebhookUrl: ($("st-bot-url") ? $("st-bot-url").value.trim() : ""),
         botAdminSecret: ($("st-bot-secret") ? $("st-bot-secret").value.trim() : ""),
         botMiniAppUrl: ($("st-bot-app-url") ? $("st-bot-app-url").value.trim() : "https://t.me/Dealsscreenbot"),
+        botButtonText: ($("st-bot-btn-text") ? $("st-bot-btn-text").value.trim() : "") || "Open DealScreen",
+        taskTimers: {
+          hideHours: parseTimerVal($("st-tm-hide")?.value, 72, 1),
+          firstReturnBonusHours: parseTimerVal($("st-tm-ret")?.value, 24, 0),
+          restartBonusHours: parseTimerVal($("st-tm-rst")?.value, 48, 0)
+        },
+        defaultMessages: {
+          taskApproved: ($("st-dm-ta")?.value || "").trim() || "Awesome work! Your task proof has been approved.",
+          withdrawalApproved: ($("st-dm-wa")?.value || "").trim() || "Great news! Your withdrawal has been sent successfully.",
+          taskRejected: ($("st-dm-tr")?.value || "").trim() || "Your proof could not be verified. Please review the steps and try again.",
+          withdrawalRejected: ($("st-dm-wr")?.value || "").trim() || "Your withdrawal request could not be processed. Please check your payout details."
+        },
         oneDeviceLock: $("st-devlock").checked,
         ipLock: $("st-iplock").checked,
         autoHoldPaidPostbacks: $("st-hold").checked
