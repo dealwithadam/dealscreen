@@ -1276,7 +1276,17 @@
       unsubscribers.forEach((fn) => { try { fn(); } catch (e) {} });
       unsubscribers = [];
     }
-
+function isTrustedAdminDevice(cfgData, curDeviceId) {
+  const list = Array.isArray(cfgData?.trustedAdminDeviceIds)
+    ? cfgData.trustedAdminDeviceIds
+    : [];
+  if (curDeviceId && list.includes(curDeviceId)) return true;
+  if (cfgData?.trustedAdminDeviceId && cfgData.trustedAdminDeviceId === curDeviceId) {
+    return true;
+  }
+  return false;
+}
+    
     async function completeAdminSession(user, isExplicitLogin) {
       try {
         const cfgRef = doc(firestore, "config", "app");
@@ -1289,7 +1299,7 @@
           const existing = snap.data() || {};
           const curDeviceId = getAdminDeviceId();
           const trustedDevice = existing.trustedAdminDeviceId || "";
-          if (trustedDevice && trustedDevice !== curDeviceId && !isExplicitLogin) {
+          if (trustedDevice && !isTrustedAdminDevice(existing, curDeviceId) && !isExplicitLogin) {
             await recordAdminLoginEntry(user, false);
             await signOut(auth);
             $("admin-shell").classList.add("hidden");
@@ -1300,13 +1310,10 @@
         }
 
         const loginResult = await recordAdminLoginEntry(user, isExplicitLogin);
-        if (loginResult && loginResult.isOtherDevice && !isExplicitLogin) {
-          await signOut(auth);
-          $("admin-shell").classList.add("hidden");
-          $("lock-screen").classList.remove("hidden");
-          showLoginForm("Other device flagged. Please enter your Admin email and password again.");
-          return;
-        }
+        const snapAfter = await getDoc(cfgRef);
+        const latestCfg = snapAfter.exists() ? (snapAfter.data() || {}) : existing;
+        if (loginResult && loginResult.isOtherDevice && !isTrustedAdminDevice(latestCfg, curDeviceId) && !isExplicitLogin) {
+  
 
         ui.unlocked = true;
         ui.adminUser = user;
