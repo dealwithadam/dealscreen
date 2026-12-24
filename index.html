@@ -878,7 +878,7 @@
           telegramChannelLink: "https://t.me/Dealsscreenbot",
           forceJoin: false,
           forceChannelUsername: "@Dealsscreenbot",
-          supportBotLink: "https://t.me/Dealsscreenbot",
+          supportBotLink: "https://t.me/dealscreensupportbot",
           supportEmail: "support@dealscreen.app",
           communityGroupLink: "https://t.me/Dealsscreenbot",
           botWebhookUrl: "",
@@ -1535,6 +1535,8 @@
             topInterests: Array.isArray(u.topInterests) ? u.topInterests : [],
             blocked: !!(u.blocked || u.paidBlocked),
             blockReason: u.blockReason || "",
+            referEligible: !!u.referEligible,
+            totalEarned: Number(u.totalEarned) || 0,
             activity: Array.isArray(u.activity) ? u.activity : []
           });
         });
@@ -3677,7 +3679,7 @@
             <div class="text-2xl font-black text-white mt-1">${total}</div>
           </div>
           <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
-            <div class="text-[11px] font-semibold text-slate-400">Credited (₹50)</div>
+            <div class="text-[11px] font-semibold text-slate-400">Credited (₹5 each)</div>
             <div class="text-2xl font-black text-emerald-400 mt-1">${completed}</div>
           </div>
           <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
@@ -3687,6 +3689,59 @@
           <div class="bg-[#121826] border border-slate-800 rounded-2xl p-4">
             <div class="text-[11px] font-semibold text-slate-400">Total Commission</div>
             <div class="text-2xl font-black text-violet-400 mt-1">₹${totalEarned}</div>
+          </div>
+        </div>
+
+        
+        <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-white">Refer &amp; Earn Access &amp; Popup Messages</h3>
+              <p class="text-[11px] text-slate-400">Approve users for Refer &amp; Earn page access and customize user app popups</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-[11px] font-bold text-slate-400">Refer Locked Gate Popup Message
+              <textarea id="ref-gate-msg-inp" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc((db.settings && db.settings.referGateMessage) || "Complete at least one paid task and verify by customer support to be eligible for the Refer & Earn program.")}</textarea>
+            </label>
+            <label class="text-[11px] font-bold text-slate-400">Refer Good-Vibe ₹5 UPI Popup Message
+              <textarea id="ref-vibe-msg-inp" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc((db.settings && db.settings.referVibeMessage) || "Good vibes only! Verify your completed task with our team and grab ₹5 straight to your UPI!")}</textarea>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+            <label class="text-[11px] font-bold text-slate-400">Custom Popup Title
+              <input id="custom-popup-title-inp" value="${esc((db.settings && db.settings.customPopupTitle) || "Notice")}" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            </label>
+            <label class="sm:col-span-2 text-[11px] font-bold text-slate-400">Custom Popup Message (shown in User App)
+              <input id="custom-popup-msg-inp" value="${esc((db.settings && db.settings.customPopupMessage) || "")}" placeholder="Leave blank to hide..." class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer">
+              <input id="custom-popup-enabled-chk" type="checkbox" ${db.settings && db.settings.customPopupEnabled ? "checked" : ""} class="w-4 h-4 accent-violet-600" />
+              <span>Enable Custom Popup in User App</span>
+            </label>
+            <button onclick="saveReferAndPopupSettings()" class="px-4 py-2 rounded-xl violet-grad text-white text-xs font-extrabold">Save Messages</button>
+          </div>
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <div class="text-xs font-black text-white">Users — Refer Page Access &amp; Stats</div>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              ${db.users.map((u) => {
+                const refDone = db.referrals.filter((r) => r.referrerUid === u.uid && (r.status === "completed" || r.status === "rewarded")).length;
+                const earned = Number(u.totalEarned) || (Number(u.wallet) + Number(u.referralBalance));
+                return `
+                  <div class="p-3 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-black text-white truncate">${esc(u.name)} <span class="text-slate-400 font-normal">(${esc(u.id)})</span></div>
+                      <div class="text-[10px] text-slate-400 mt-0.5">Total Earned: <strong class="text-emerald-400">₹${earned}</strong> • Referrals Done: <strong class="text-violet-400">${refDone}</strong></div>
+                    </div>
+                    <button onclick="toggleUserReferEligible('${esc(u.docId)}', ${!u.referEligible})" class="px-3 py-1.5 rounded-xl text-[10px] font-extrabold ${u.referEligible ? "bg-emerald-500/20 text-emerald-400" : "bg-slate-800 text-slate-300"}">
+                      ${u.referEligible ? "✓ Eligible (Revoke)" : "Approve Refer Access"}
+                    </button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
           </div>
         </div>
 
@@ -3717,7 +3772,7 @@
                     <span class="text-xs sm:text-sm font-black text-white">${esc(r.referredName)}</span>
                     <span class="text-[11px] text-slate-400">(${esc(r.referredUid)})</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isCredited ? "bg-emerald-500/20 text-emerald-400" : isRejected ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"}">
-                      ${isCredited ? "₹50 Credited" : isRejected ? "Ineligible" : "Pending"}
+                      ${isCredited ? "₹5 Credited" : isRejected ? "Ineligible" : "Pending"}
                     </span>
                   </div>
                   <div class="text-[11px] text-slate-400">
@@ -3728,7 +3783,7 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                   ${!isCredited ? `
                     <button onclick="approveReferralBonus('${esc(r.id)}')" class="px-3 py-1.5 rounded-xl emerald-grad text-white text-xs font-extrabold">
-                      <i class="fa-solid fa-check mr-1"></i>Approve &amp; Credit ₹50
+                      <i class="fa-solid fa-check mr-1"></i>Approve &amp; Credit ₹5 Both
                     </button>
                   ` : ""}
                   ${!isRejected ? `
@@ -3770,6 +3825,32 @@
       `;
     }
 
+    
+    window.toggleUserReferEligible = async function (docId, eligible) {
+      try {
+        await updateDoc(doc(firestore, "users", docId), {
+          referEligible: !!eligible,
+          activity: arrayUnion(eligible ? "Approved for Refer & Earn access" : "Refer & Earn access revoked")
+        });
+        showToast(eligible ? "User approved for Refer & Earn access" : "Refer & Earn access revoked");
+      } catch (err) {
+        showToast("Update failed: " + err.message, "error");
+      }
+    };
+
+    window.saveReferAndPopupSettings = async function () {
+      db.settings = {
+        ...(db.settings || {}),
+        referGateMessage: ($("ref-gate-msg-inp")?.value || "").trim(),
+        referVibeMessage: ($("ref-vibe-msg-inp")?.value || "").trim(),
+        customPopupTitle: ($("custom-popup-title-inp")?.value || "").trim() || "Notice",
+        customPopupMessage: ($("custom-popup-msg-inp")?.value || "").trim(),
+        customPopupEnabled: !!$("custom-popup-enabled-chk")?.checked
+      };
+      await saveConfigToFirestore();
+      showToast("Refer & popup messages saved");
+    };
+
     window.approveReferralBonus = async function (refId) {
       const r = db.referrals.find((x) => x.id === refId);
       if (!r || !r.referrerUid || r.referrerUid === r.referredUid) {
@@ -3780,7 +3861,7 @@
         showToast("Commission already credited");
         return;
       }
-      const commission = Number(r.rewardAmount) || 50;
+      const commission = 5;
       try {
         await updateDoc(doc(firestore, "referrals", refId), {
           status: "completed",
@@ -3795,7 +3876,19 @@
             activity: arrayUnion(`Referral commission +₹${commission} (${r.referredName || r.referredUid})`)
           });
         }
-        showToast(`₹${commission} referral commission credited`);
+        if (r.referredUid) {
+          const referredRef = doc(firestore, "users", r.referredUid);
+          const referredSnap = await getDoc(referredRef);
+          if (referredSnap.exists()) {
+            await updateDoc(referredRef, {
+              referralBalance: increment(commission),
+              totalEarned: increment(commission),
+              referEligible: true,
+              activity: arrayUnion(`Referral bonus +₹${commission} (task verified)`)
+            });
+          }
+        }
+        showToast(`₹${commission} credited to both referrer & referred user`);
       } catch (err) {
         showToast("Credit failed: " + err.message, "error");
       }
