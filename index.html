@@ -2161,7 +2161,38 @@
       return "telegram";
     }
 
-    window.renderFilteredScannerOffers = function () {
+    function getChannelCutoffMap() {
+  const map = new Map();
+  (scannerCache.channels || []).forEach((c) => {
+    const cutoff = Number(c.addedAtMs || c.createdAtMs || 0);
+    if (!cutoff) return;
+    [c.id, c.channelId, c.username && String(c.username).toLowerCase(), c.name && String(c.name).toLowerCase()]
+      .filter(Boolean)
+      .forEach((k) => map.set(String(k), cutoff));
+  });
+  return map;
+}
+
+function isOfferAfterChannelAdded(offer, cutoffMap) {
+  const offerMs = Date.parse(offer.sourceMessageDate || offer.createdAt || "") || Number(offer.createdAtMs) || 0;
+  if (!offerMs) return false;
+  const keys = [offer.channelId, offer.sourceChannelId, offer.sourceChannel, offer.channelName]
+    .filter(Boolean)
+    .map((v) => String(v).replace(/^\[[^\]]+\]\s*/, "").replace(/^@/, "").toLowerCase());
+  const cutoffs = keys.map((k) => cutoffMap.get(k)).filter(Boolean);
+  if (!cutoffs.length) return true;
+  return offerMs >= Math.max(...cutoffs);
+}
+
+   const cutoffMap = getChannelCutoffMap();
+   const filtered = (scannerCache.offers || []).filter((o) => {
+   const matchSource = src === "all" || detectOfferPlatform(o) === src;
+   const text = `${o.title || ""} ${o.sourceChannel || ""} ${o.messageText || ""}`.toLowerCase();
+   const matchQuery = !q || text.includes(q);
+  return matchSource && matchQuery && isOfferAfterChannelAdded(o, cutoffMap);
+  });
+    
+      
       const wrap = $("scanner-offers-list");
       if (!wrap) return;
 
