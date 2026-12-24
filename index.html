@@ -2193,7 +2193,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         .filter(Boolean)
         .map((v) => String(v).replace(/^\[[^\]]+\]\s*/, "").replace(/^@/, "").toLowerCase());
       const cutoffs = keys.map((k) => cutoffMap.get(k)).filter(Boolean);
-      if (!cutoffs.length) return true;
+      if (!cutoffs.length) return false;// was: return true;
       return offerMs >= Math.max(...cutoffs);
     }
 
