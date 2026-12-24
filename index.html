@@ -1313,7 +1313,14 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         const snapAfter = await getDoc(cfgRef);
         const latestCfg = snapAfter.exists() ? (snapAfter.data() || {}) : existing;
         if (loginResult && loginResult.isOtherDevice && !isTrustedAdminDevice(latestCfg, curDeviceId) && !isExplicitLogin) {
-  
+        if (loginResult && loginResult.isOtherDevice && !isTrustedAdminDevice(latestCfg, curDeviceId) && !isExplicitLogin) {
+        await signOut(auth);
+        $("admin-shell").classList.add("hidden");
+        $("lock-screen").classList.remove("hidden");
+        showLoginForm("Other device flagged. Please enter your Admin email and password again.");
+        return;
+                }
+          
 
         ui.unlocked = true;
         ui.adminUser = user;
