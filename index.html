@@ -42,10 +42,28 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .glass-dark { background: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-color: #e2e8f0 !important; }
-    /* Flat dark-green submit/primary buttons (no gradients) */
-    .violet-grad, .emerald-grad { background: #166534 !important; background-image: none !important; box-shadow: none !important; color: #ffffff !important; }
-    .violet-grad:hover, .emerald-grad:hover { background: #14532d !important; }
+    /* Consistent blue controls across the admin and scanner */
+    .violet-grad, .emerald-grad, button.bg-violet-600, button.bg-emerald-600 {
+      background: #2563eb !important; background-image: none !important;
+      box-shadow: none !important; color: #ffffff !important;
+    }
+    .violet-grad:hover, .emerald-grad:hover, button.bg-violet-600:hover, button.bg-emerald-600:hover { background: #1d4ed8 !important; }
     .violet-grad *, .emerald-grad * { color: #ffffff !important; }
+    .toggle-checkbox:checked + .toggle-label, .toggle-emerald:checked + .toggle-label { background-color:#2563eb !important; }
+    .scanner-blue-control { background:#2563eb !important; color:#fff !important; }
+    .scanner-blue-control:hover { background:#1d4ed8 !important; }
+    #scanner-subtab-body > section, #scanner-subtab-body section {
+      background:#eff6ff !important; border-color:#bfdbfe !important;
+    }
+    #scanner-subtab-body input, #scanner-subtab-body select, #scanner-subtab-body textarea {
+      color:#0f172a;
+    }
+    #scanner-subtab-body .bg-slate-950, #scanner-subtab-body .bg-slate-900\\/50,
+    #scanner-subtab-body .bg-slate-900\\/60 {
+      background:#dbeafe !important; border-color:#bfdbfe !important;
+    }
+    #scanner-subtab-body .text-white { color:#1e3a8a !important; }
+    #scanner-subtab-body .text-slate-400, #scanner-subtab-body .text-slate-500 { color:#475569 !important; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeIn 0.16s ease-out forwards; }
@@ -828,6 +846,7 @@
             active: true
           }
         ],
+        featureControls: { proofUpload: false, myOffers: false, withdrawals: false },
         withdrawalSettings: {
           enabled: true,
           minAmount: 20,
@@ -910,6 +929,7 @@
         subjects: subjects,
         banners: banners,
         withdrawalSettings: cfg.withdrawalSettings,
+        featureControls: cfg.featureControls || { proofUpload:false, myOffers:false, withdrawals:false },
         legal: {
           terms: termsArr,
           privacy: privacyArr,
@@ -927,6 +947,7 @@
       sections: defCfg.sections,
       banners: defCfg.banners,
       withdrawalSettings: defCfg.withdrawalSettings,
+      featureControls: defCfg.featureControls,
       legal: defCfg.legal,
       settings: defCfg.settings,
       tasks: [],
@@ -1341,6 +1362,7 @@
         db.branding = { ...d.branding, ...(data.branding || {}) };
         db.sections = Array.isArray(data.sections) ? data.sections : d.sections;
         db.banners = Array.isArray(data.banners) ? data.banners : d.banners;
+        db.featureControls = { proofUpload:false, myOffers:false, withdrawals:false, ...(data.featureControls || {}) };
         db.withdrawalSettings = {
           ...d.withdrawalSettings,
           ...(data.withdrawalSettings || {}),
@@ -1764,6 +1786,11 @@
     // Local duplicate archive: stored only in this browser/device (not Firestore).
     const SCANNER_DUPLICATE_STORAGE_KEY = "dealscreen_scanner_saved_duplicates_v1";
     let savedScannerDuplicates = loadSavedScannerDuplicates();
+    let scannerNotificationPrimed = false;
+    const SCANNER_NOTIFIED_IDS_KEY = "dealscreen_scanner_notified_ids_v1";
+    const SCANNER_SEEN_IDS_KEY = "dealscreen_scanner_seen_ids_v1";
+    let scannerWebsiteSources = [];
+    try { scannerWebsiteSources = JSON.parse(localStorage.getItem("dealscreen_scanner_website_sources_v1") || "[]"); } catch (e) { scannerWebsiteSources = []; }
 
     function loadSavedScannerDuplicates() {
       try {
@@ -2007,8 +2034,23 @@
           ${["Channels","Enabled","Pending review","Recent logs"].map(x=>`<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3"><div class="text-[10px] text-slate-500">${x}</div><div class="text-xl font-black text-white mt-1">—</div></div>`).join("")}
         </div>
         <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Telegram channels</div><button onclick="addDealScreenScannerChannel()" class="px-3 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Add channel</button></div>
+          <div class="text-sm font-black text-slate-900 mb-3">Telegram channel sources</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            <input id="scanner-new-channel-name" placeholder="Channel name" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900" />
+            <input id="scanner-new-channel-url" placeholder="https://t.me/channel or invite link" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900" />
+            <button onclick="addDealScreenScannerChannelFromForm()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> Add Telegram</button>
+          </div>
           <div id="scanner-channels-list" class="space-y-2"><div class="text-xs text-slate-500">Loading channels…</div></div>
+          <div class="border-t border-slate-200 mt-4 pt-4">
+            <div class="text-sm font-black text-slate-900 mb-1">Google / Website URL sources</div>
+            <p class="text-[10px] text-slate-500 mb-2">Add a public website or Google search URL to the source registry.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+              <input id="scanner-new-web-name" placeholder="Source name" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900" />
+              <input id="scanner-new-web-url" type="url" placeholder="https://www.google.com/search?q=..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900" />
+              <button onclick="addDealScreenWebsiteSource()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-solid fa-link mr-1"></i> Add URL</button>
+            </div>
+            <div id="scanner-web-sources-list" class="mt-3 space-y-2"></div>
+          </div>
         </section>
          <section class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm font-black text-white">Detected offers</div><div class="text-[10px] text-slate-500">Approval stays manual</div></div>
@@ -2048,8 +2090,8 @@
       el.innerHTML = `
         <div class="space-y-4 animate-fade">
           <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div><div class="text-sm font-black text-white">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-400 mt-1">Manage channels, review detected offers and intelligence reports.</div></div>
-            <div class="flex gap-2"><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
+            <div><div class="text-sm font-black text-slate-900">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-500 mt-1">Manage channels, review detected offers and intelligence reports.</div></div>
+            <div class="flex flex-wrap gap-2"><button onclick="enableScannerNotifications()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-regular fa-bell mr-1"></i> Enable notifications</button><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
           </div>
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             ${subTabs.map((t) => `
@@ -2068,6 +2110,9 @@
       const errBox = $("scanner-api-error");
       try {
         const d = await loadScannerData();
+        detectAndSaveLocalDuplicates(d.offers);
+        notifyNewUniqueScannerOffers(d.offers);
+        renderScannerWebsiteSources();
         if (errBox) errBox.classList.add("hidden");
         const body = $("scanner-subtab-body");
         if (body && scannerSubTab !== "overview") {
@@ -2192,6 +2237,102 @@
     };
       
 
+    window.enableScannerNotifications = async function () {
+      if (!("Notification" in window)) { showToast("This browser does not support notifications.", "error"); return; }
+      const permission = await Notification.requestPermission();
+      showToast(permission === "granted" ? "New-offer notifications enabled." : "Notification permission was not granted.", permission === "granted" ? "success" : "error");
+    };
+
+    function readScannerStoredIds(key) {
+      try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
+      catch (e) { return []; }
+    }
+    function notifyNewUniqueScannerOffers(offers) {
+      const known = new Set(readScannerStoredIds(SCANNER_SEEN_IDS_KEY));
+      const duplicateIds = new Set();
+      [...(scannerCache.duplicates || []), ...(savedScannerDuplicates || [])].forEach(group => {
+        (group.offerIds || []).forEach(id => duplicateIds.add(String(id)));
+        (group.offers || []).forEach(item => { if (item.id) duplicateIds.add(String(item.id)); });
+      });
+      const titleSeen = new Set();
+      const unique = (offers || []).filter(o => {
+        const duplicate = !!(o.isDuplicate || o.duplicate || o.duplicateOf || o.duplicateGroupId || o.status === "duplicate") || duplicateIds.has(String(o.id));
+        const titleKey = normalizeDuplicateText(o.title || o.heading || "");
+        const repeatedTitle = titleKey && titleSeen.has(titleKey);
+        if (titleKey) titleSeen.add(titleKey);
+        return o && o.id && !duplicate && !repeatedTitle;
+      });
+      if (!scannerNotificationPrimed) {
+        unique.forEach(o => known.add(String(o.id)));
+        scannerNotificationPrimed = true;
+        try { localStorage.setItem(SCANNER_SEEN_IDS_KEY, JSON.stringify([...known].slice(-1500))); } catch(e) {}
+        return;
+      }
+      const notified = new Set(readScannerStoredIds(SCANNER_NOTIFIED_IDS_KEY));
+      unique.forEach(o => {
+        const id = String(o.id);
+        if (known.has(id) || notified.has(id)) return;
+        known.add(id); notified.add(id);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("New DealScreen offer", { body: String(o.title || "A new unique offer was detected").slice(0, 120), tag: "dealscreen-offer-" + id });
+        }
+      });
+      try {
+        localStorage.setItem(SCANNER_SEEN_IDS_KEY, JSON.stringify([...known].slice(-1500)));
+        localStorage.setItem(SCANNER_NOTIFIED_IDS_KEY, JSON.stringify([...notified].slice(-1500)));
+      } catch(e) {}
+    }
+
+    window.addDealScreenScannerChannelFromForm = async function () {
+      const name = $("scanner-new-channel-name")?.value.trim();
+      const raw = $("scanner-new-channel-url")?.value.trim();
+      if (!name || !raw) { showToast("Enter a channel name and Telegram URL.", "error"); return; }
+      let url; try { url = new URL(raw); } catch(e) { showToast("Enter a valid Telegram link.", "error"); return; }
+      if (!["t.me","www.t.me","telegram.me","www.telegram.me"].includes(url.hostname.toLowerCase())) { showToast("Use a t.me or telegram.me link.", "error"); return; }
+      const invite = /\+|joinchat/i.test(url.pathname);
+      const username = invite ? "" : url.pathname.replace(/^\/+|\/+$/g,"").split("/")[0];
+      const channelId = invite ? url.pathname.replace(/^\/+|\/+$/g,"") : "";
+      try {
+        await scannerRequest("/api/channels", { method:"POST", body:JSON.stringify({name, channelId, username, inviteLink: raw, isPrivate: invite}) });
+        $("scanner-new-channel-name").value = ""; $("scanner-new-channel-url").value = "";
+        showToast("Telegram source added."); await refreshDealScreenScanner();
+      } catch(e) { showToast(e.message, "error"); }
+    };
+
+    window.addDealScreenWebsiteSource = async function () {
+      const name = $("scanner-new-web-name")?.value.trim();
+      const raw = $("scanner-new-web-url")?.value.trim();
+      if (!name || !raw) { showToast("Enter a source name and URL.", "error"); return; }
+      let url; try { url = new URL(raw); } catch(e) { showToast("Enter a valid http/https URL.", "error"); return; }
+      if (!["http:","https:"].includes(url.protocol)) { showToast("Only public http/https URLs are supported.", "error"); return; }
+      if (scannerWebsiteSources.some(x => x.url === url.href)) { showToast("This URL is already registered.", "error"); return; }
+      const record = { id: "web_" + Date.now(), name, url: url.href, enabled: true, sourceType: "website", createdAt: new Date().toISOString() };
+      try {
+        const savedSource = await addDoc(collection(firestore, "scannerSources"), record);
+        record.id = savedSource.id;
+        scannerWebsiteSources.push(record);
+        localStorage.setItem("dealscreen_scanner_website_sources_v1", JSON.stringify(scannerWebsiteSources));
+        $("scanner-new-web-name").value = ""; $("scanner-new-web-url").value = "";
+        renderScannerWebsiteSources();
+        showToast("Website URL registered. Scanner worker integration is required to fetch it.");
+      } catch(e) { showToast("Could not save website source: " + e.message, "error"); }
+    };
+
+    function renderScannerWebsiteSources() {
+      const el = $("scanner-web-sources-list"); if (!el) return;
+      el.innerHTML = scannerWebsiteSources.length ? scannerWebsiteSources.map(x => `<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5"><div class="min-w-0"><div class="text-xs font-bold text-slate-800">${esc(x.name)}</div><a href="${esc(x.url)}" target="_blank" rel="noopener" class="text-[10px] text-blue-600 break-all">${esc(x.url)}</a></div><button onclick="removeDealScreenWebsiteSource('${esc(x.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-bold">Remove</button></div>`).join("") : `<div class="text-[10px] text-slate-500">No website URLs registered yet.</div>`;
+    }
+    window.removeDealScreenWebsiteSource = async function(id) {
+      const item = scannerWebsiteSources.find(x => x.id === id); if (!item) return;
+      try {
+        // Remove the Firestore registry record by its generated document ID.
+        await deleteDoc(doc(firestore, "scannerSources", id));
+        scannerWebsiteSources = scannerWebsiteSources.filter(x => x.id !== id);
+        localStorage.setItem("dealscreen_scanner_website_sources_v1", JSON.stringify(scannerWebsiteSources));
+        renderScannerWebsiteSources(); showToast("Website source removed.");
+      } catch(e) { showToast("Could not remove source: " + e.message, "error"); }
+    };
+
     window.addDealScreenScannerChannel = async function () {
       const name = prompt("Channel name:"); if (!name || !name.trim()) return;
       const channelId = prompt("Telegram channel ID (required for private channels; otherwise leave blank):") || "";
@@ -2212,8 +2353,11 @@
       catch(e){showToast(e.message,"error");}
     };
     window.runDealScreenScan = async function() {
-      try { await scannerRequest("/api/scan",{method:"POST",body:"{}"}); showToast("Scan workflow requested"); }
-      catch(e){showToast(e.message,"error");}
+      try {
+        await scannerRequest("/api/scan",{method:"POST",body:"{}"});
+        showToast("Scan workflow requested");
+        await refreshDealScreenScanner();
+      } catch(e){showToast(e.message,"error");}
     };
     window.importScannerOfferToTask = function (offer) {
   if (!offer || offer.status !== "approved") {
@@ -4630,7 +4774,14 @@
 
     function renderSettings(el) {
       const s = db.settings;
+      const fc = db.featureControls || { proofUpload:false, myOffers:false, withdrawals:false };
       el.innerHTML = `
+        <section class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-5 space-y-3 shadow-sm">
+          <div><h3 class="text-sm font-black text-slate-900"><i class="fa-solid fa-toggle-on text-violet-600 mr-2"></i>User App Feature Controls</h3><p class="text-[11px] text-slate-500 mt-1">Turn each feature on or off. Changes sync to the user app through config/app. No extra admin tab is created.</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${[{key:"proofUpload",label:"Upload Proof",desc:"Allow users to submit task screenshots"},{key:"myOffers",label:"My Offers",desc:"Show pending, approved and rejected task list"},{key:"withdrawals",label:"Withdrawals & Wallet",desc:"Show wallet, withdrawal requests and history"}].map(x=>`<label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50"><span><b class="block text-xs text-slate-900">${x.label}</b><small class="text-[10px] text-slate-500">${x.desc}</small></span><input type="checkbox" class="w-5 h-5 accent-violet-600" ${fc[x.key] ? "checked" : ""} onchange="setFeatureControl('${x.key}',this.checked)"></label>`).join("")}
+          </div>
+        </section>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-[#121826] border border-slate-800 rounded-3xl p-5 space-y-3.5">
             <h3 class="text-sm font-black text-white flex items-center gap-2"><i class="fa-brands fa-telegram text-sky-400"></i> Telegram &amp; Support Links</h3>
@@ -4782,6 +4933,13 @@
         </div>
       `;
     }
+
+    window.setFeatureControl = async function (key, enabled) {
+      if (!["proofUpload","myOffers","withdrawals"].includes(key)) return;
+      db.featureControls = { proofUpload:false, myOffers:false, withdrawals:false, ...(db.featureControls || {}), [key]: !!enabled };
+      await saveConfigToFirestore();
+      showToast((key === "proofUpload" ? "Upload Proof" : key === "myOffers" ? "My Offers" : "Withdrawals & Wallet") + (enabled ? " enabled" : " disabled") + " in user app");
+    };
 
     window.saveAllSettings = async function () {
       db.settings = {
