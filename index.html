@@ -2141,6 +2141,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         }
         const channels = $("scanner-channels-list");
         if (channels) channels.innerHTML = d.channels.length ? d.channels.map(c=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="min-w-0"><div class="text-xs font-bold text-white">${esc(c.name||"Unnamed channel")}</div><div class="text-[10px] text-slate-500">${esc(c.username ? "@"+c.username : c.channelId || "No Telegram ID")} ${c.isPrivate?"• Private":""}</div></div><div class="flex items-center gap-2"><button onclick="toggleDealScreenChannel('${esc(c.id)}',${!c.enabled})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold ${c.enabled?"bg-emerald-500/15 text-emerald-300":"bg-slate-800 text-slate-300"}">${c.enabled?"Enabled":"Paused"}</button><button onclick="deleteDealScreenChannel('${esc(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 text-[10px] font-bold">Remove</button></div></div>`).join("") : `<div class="text-xs text-slate-500">No channels added.</div>`;
+        if ($("scanner-search-input")) $("scanner-search-input").value = "";
         renderFilteredScannerOffers();
         const logs = $("scanner-logs-list");
         if (logs) logs.innerHTML = d.logs.length ? d.logs.slice(0,12).map(x=>`<div class="border-b border-slate-800/70 py-2"><span class="text-slate-300">${esc(x.message||x.event||x.status||"Scanner event")}</span><span class="block text-[10px] text-slate-600 mt-1">${esc(x.createdAt||x.timestamp||"")}</span></div>`).join("") : "No logs yet.";
@@ -2148,6 +2149,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         if ($("scanner-interval-yt")) $("scanner-interval-yt").value = Number(d.settings.youtubeIntervalMinutes) || 120;
         if ($("scanner-interval-gg")) $("scanner-interval-gg").value = Number(d.settings.googleIntervalMinutes) || 120;
         if ($("scanner-enabled")) $("scanner-enabled").checked = !!d.settings.enabled;
+        showToast("Scanner refreshed");
       } catch (e) {
         if (errBox) { errBox.textContent = e.message; errBox.classList.remove("hidden"); }
         const channels = $("scanner-channels-list"); if (channels) channels.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
