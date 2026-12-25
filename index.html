@@ -2205,19 +2205,14 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
       const src = window.scannerSourceFilter || "all";
 
       const cutoffMap = getChannelCutoffMap();
-      const minOfferMs = Date.parse(
-        scannerCache.settings?.lastScanEndedAt || scannerCache.settings?.lastTelegramScanAt || 0
-      ) || 0;
-
       const filtered = (scannerCache.offers || []).filter((o) => {
         if (o.status === "rejected" || o.duplicateStatus === "likely_repost") return false;
-        const oMs = Date.parse(o.sourceMessageDate || o.createdAt || "") || Number(o.createdAtMs) || 0;
-        if (minOfferMs && oMs && oMs < minOfferMs) return false;
         const matchSource = src === "all" || detectOfferPlatform(o) === src;
         const text = `${o.title || ""} ${o.sourceChannel || ""} ${o.messageText || ""}`.toLowerCase();
         const matchQuery = !q || text.includes(q);
         return matchSource && matchQuery && isOfferAfterChannelAdded(o, cutoffMap);
       });
+
 
       if (!filtered.length) {
         wrap.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">No matching offers found.</div>`;
