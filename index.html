@@ -2107,6 +2107,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
           <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div><div class="text-sm font-black text-slate-900">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-500 mt-1">Manage channels, review detected offers and intelligence reports.</div></div>
             <div class="flex flex-wrap gap-2"><button onclick="enableScannerNotifications()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-regular fa-bell mr-1"></i> Enable notifications</button><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
+            <button onclick="testScannerNotification()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-900 text-xs font-bold">Test</button>
           </div>
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             ${subTabs.map((t) => `
@@ -2155,6 +2156,20 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         const channels = $("scanner-channels-list"); if (channels) channels.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
       }
     };
+        window.testScannerNotification = async function () {
+      if (!("Notification" in window)) {
+        showToast("Notifications not supported here.", "error");
+        return;
+      }
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (perm !== "granted") {
+        showToast("Permission not granted.", "error");
+        return;
+      }
+      new Notification("DealScreen Test", { body: "It works!" });
+      showToast("Test notification sent.");
+    };
+
        window.scannerSourceFilter = "all";
 
     window.setScannerSourceFilter = function (src) {
