@@ -1170,6 +1170,7 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
     }
+    window.showToast = showToast;
 
     window.openLightbox = function (src) {
       const lb = $("lightbox");
@@ -1291,13 +1292,13 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
       try {
         const cfgRef = doc(firestore, "config", "app");
         const snap = await getDoc(cfgRef);
+        const curDeviceId = getAdminDeviceId();
 
         if (!snap.exists()) {
           const initialPayload = buildSyncedConfigPayload(getDefaultConfig());
           await setDoc(cfgRef, initialPayload);
         } else {
           const existing = snap.data() || {};
-          const curDeviceId = getAdminDeviceId();
           const trustedDevice = existing.trustedAdminDeviceId || "";
           if (trustedDevice && !isTrustedAdminDevice(existing, curDeviceId) && !isExplicitLogin) {
             await recordAdminLoginEntry(user, false);
@@ -1845,6 +1846,25 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         .filter(Boolean))];
     }
 
+    function extractNormalizedOfferLinks(offer) {
+      const rawLinks = [
+        ...(Array.isArray(offer?.links) ? offer.links : []),
+        ...(String(offer?.messageText || offer?.description || "").match(/https?:\/\/[^\s"'<>]+/gi) || [])
+      ];
+      const cleaned = new Set();
+      rawLinks.forEach((raw) => {
+        try {
+          const trimmed = String(raw || "").trim().replace(/[)\].,;!?]+$/, "");
+          const u = new URL(trimmed);
+          ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref", "si", "fbclid", "gclid"].forEach((p) => u.searchParams.delete(p));
+          u.searchParams.sort();
+          const normalized = (u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "") + (u.search || "")).toLowerCase();
+          if (normalized.length >= 8) cleaned.add(normalized);
+        } catch (e) {}
+      });
+      return [...cleaned];
+    }
+
     function detectAndSaveLocalDuplicates(offers) {
       const list = Array.isArray(offers) ? offers : [];
       const groups = new Map();
@@ -1852,10 +1872,12 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         const titleKey = normalizeDuplicateText(offer.title || offer.heading || "");
         const headings = getScannerOfferHeadings(offer);
         const bodyKey = normalizeDuplicateText(offer.messageText || offer.description || "");
+        const linkKeys = extractNormalizedOfferLinks(offer);
         const keys = [];
         if (titleKey.length >= 5) keys.push("title:" + titleKey);
         headings.forEach(h => { if (h.length >= 12) keys.push("heading:" + h); });
         if (bodyKey.length >= 45) keys.push("body:" + bodyKey.slice(0, 220));
+        linkKeys.forEach(link => keys.push("link:" + link));
         keys.forEach(key => {
           if (!groups.has(key)) groups.set(key, []);
           groups.get(key).push({ offer, index });
@@ -1870,7 +1892,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         const groupId = "local_" + key.slice(0, 60).replace(/[^a-z0-9]/g, "_");
         found.push({
           id: groupId,
-          matchType: key.startsWith("title:") ? "Same title/name" : key.startsWith("heading:") ? "Same heading" : "Same message text",
+          matchType: key.startsWith("link:") ? "Same link" : key.startsWith("title:") ? "Same title/name" : key.startsWith("heading:") ? "Same heading" : "Same message text",
           matchValue: key.slice(key.indexOf(":") + 1),
           offers: unique.map(o => ({
             id: String(o.id || ""),
@@ -2106,8 +2128,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         <div class="space-y-4 animate-fade">
           <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div><div class="text-sm font-black text-slate-900">DealScreen Offer Scanner</div><div class="text-[11px] text-slate-500 mt-1">Manage channels, review detected offers and intelligence reports.</div></div>
-            <div class="flex flex-wrap gap-2"><button onclick="enableScannerNotifications()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-regular fa-bell mr-1"></i> Enable notifications</button><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
-            <button onclick="testScannerNotification()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-900 text-xs font-bold">Test</button>
+            <div class="flex flex-wrap gap-2"><button onclick="enableScannerNotifications()" class="px-3 py-2 rounded-xl scanner-blue-control text-xs font-bold"><i class="fa-regular fa-bell mr-1"></i> Enable notifications</button><button onclick="testScannerNotification()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-900 text-xs font-bold">Test</button><button onclick="refreshDealScreenScanner()" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold text-white"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button><button onclick="runDealScreenScan()" class="px-3 py-2 rounded-xl violet-grad text-xs font-bold text-white"><i class="fa-solid fa-play mr-1"></i> Scan now</button></div>
           </div>
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             ${subTabs.map((t) => `
@@ -2156,18 +2177,36 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         const channels = $("scanner-channels-list"); if (channels) channels.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
       }
     };
-        window.testScannerNotification = async function () {
-      if (!("Notification" in window)) {
-        showToast("Notifications not supported here.", "error");
-        return;
+    async function ensureScannerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return null;
+      let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) reg = await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+      return (await navigator.serviceWorker.getRegistration()) || reg;
+    }
+
+    async function fireBrowserNotification(title, options) {
+      if (!("Notification" in window)) return { ok: false, error: "Not supported in this browser." };
+      let perm = Notification.permission;
+      if (perm === "default") perm = await Notification.requestPermission();
+      if (perm !== "granted") return { ok: false, error: "Permission is " + perm + ". Allow notifications in browser site settings." };
+      try {
+        const reg = await ensureScannerServiceWorker();
+        if (reg && typeof reg.showNotification === "function") {
+          await reg.showNotification(title, options || {});
+          return { ok: true };
+        }
+        new Notification(title, options || {});
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
       }
-      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-      if (perm !== "granted") {
-        showToast("Permission not granted.", "error");
-        return;
-      }
-      new Notification("DealScreen Test", { body: "It works!" });
-      showToast("Test notification sent.");
+    }
+
+    window.testScannerNotification = async function () {
+      const res = await fireBrowserNotification("DealScreen Test", { body: "It works!" });
+      if (res.ok) showToast("Test notification sent.");
+      else showToast("Notification failed: " + res.error, "error");
     };
 
        window.scannerSourceFilter = "all";
@@ -2222,13 +2261,21 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
       const src = window.scannerSourceFilter || "all";
 
       const cutoffMap = getChannelCutoffMap();
-      const filtered = (scannerCache.offers || []).filter((o) => {
-        if (o.status === "rejected" || o.duplicateStatus === "likely_repost") return false;
-        const matchSource = src === "all" || detectOfferPlatform(o) === src;
-        const text = `${o.title || ""} ${o.sourceChannel || ""} ${o.messageText || ""}`.toLowerCase();
-        const matchQuery = !q || text.includes(q);
-        return matchSource && matchQuery && isOfferAfterChannelAdded(o, cutoffMap);
-      });
+      const seenOfferLinks = new Set();
+      const filtered = (scannerCache.offers || [])
+        .slice()
+        .sort((a, b) => (Number(a.createdAtMs) || Date.parse(a.createdAt || "") || 0) - (Number(b.createdAtMs) || Date.parse(b.createdAt || "") || 0))
+        .filter((o) => {
+          if (o.status === "rejected" || o.duplicateStatus === "likely_repost") return false;
+          const matchSource = src === "all" || detectOfferPlatform(o) === src;
+          const text = `${o.title || ""} ${o.sourceChannel || ""} ${o.messageText || ""}`.toLowerCase();
+          const matchQuery = !q || text.includes(q);
+          if (!(matchSource && matchQuery && isOfferAfterChannelAdded(o, cutoffMap))) return false;
+          const links = extractNormalizedOfferLinks(o);
+          if (links.length && links.some((l) => seenOfferLinks.has(l))) return false;
+          links.forEach((l) => seenOfferLinks.add(l));
+          return true;
+        });
 
 
       if (!filtered.length) {
@@ -2298,6 +2345,9 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
     window.enableScannerNotifications = async function () {
       if (!("Notification" in window)) { showToast("This browser does not support notifications.", "error"); return; }
       const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        try { await ensureScannerServiceWorker(); } catch (e) {}
+      }
       showToast(permission === "granted" ? "New-offer notifications enabled." : "Notification permission was not granted.", permission === "granted" ? "success" : "error");
     };
 
@@ -2332,7 +2382,7 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         if (known.has(id) || notified.has(id)) return;
         known.add(id); notified.add(id);
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("New DealScreen offer", { body: String(o.title || "A new unique offer was detected").slice(0, 120), tag: "dealscreen-offer-" + id });
+          fireBrowserNotification("New DealScreen offer", { body: String(o.title || "A new unique offer was detected").slice(0, 120), tag: "dealscreen-offer-" + id });
         }
       });
       try {
@@ -3010,6 +3060,11 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         </div>
       `).join("");
     }
+
+    window.__setDraftTaskSteps = function (steps) {
+      ui.draftTaskSteps = Array.isArray(steps) && steps.length ? steps.slice() : [""];
+      renderDraftSteps();
+    };
 
     window.handleTaskLogoFile = function (input) {
       const file = input.files && input.files[0];
