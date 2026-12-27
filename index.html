@@ -2382,8 +2382,20 @@ function isTrustedAdminDevice(cfgData, curDeviceId) {
         if (known.has(id) || notified.has(id)) return;
         known.add(id); notified.add(id);
         if ("Notification" in window && Notification.permission === "granted") {
-          fireBrowserNotification("New DealScreen offer", { body: String(o.title || "A new unique offer was detected").slice(0, 120), tag: "dealscreen-offer-" + id });
+   const snippet = String(o.messageText || o.description || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+  const source = String(o.sourceChannel || "Scanner").trim();
+  const offerTitle = String(o.title || "New DealScreen offer").trim();
+
+  fireBrowserNotification(offerTitle, {
+    body: snippet ? `${source}: ${snippet}` : source,
+    tag: "dealscreen-offer-" + id,
+    renotify: true
+  });
         }
+        
       });
       try {
         localStorage.setItem(SCANNER_SEEN_IDS_KEY, JSON.stringify([...known].slice(-1500)));
